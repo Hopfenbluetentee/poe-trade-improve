@@ -322,7 +322,8 @@
 
       /* Still waiting for its filter, or this league has none */
       #pti-bar.pti-poe2 .pti-field:empty, #pti-bar.pti-poe2 .pti-cur:empty { display: none; }
-      #pti-bar.pti-poe2 .pti-field, #pti-bar.pti-poe2 .pti-cur {
+      #pti-bar.pti-poe2 .pti-field, #pti-bar.pti-poe2 .pti-cur,
+      #pti-bar.pti-poe2 .pti-rar {
         height: 28px; margin: 0 4px; overflow: visible; border-radius: 0;
         background: #0d0c09; border: 1px solid #3d3323;
         border-image: ${poe2Art('field')} 8 14 fill / 8px 14px / 4px;
@@ -352,7 +353,30 @@
       #pti-bar.pti-poe2 .pti-cur-btn.is-active {
         color: var(--gold); border-color: transparent; border-bottom-color: var(--gold);
         background: radial-gradient(ellipse at 50% 110%, rgba(255, 200, 90, .38), transparent 70%);
-      }`;
+      }
+
+      /* Rarity shares the frame and the lit underline of the currencies; the
+         item colour is left to the lettering. */
+      #pti-bar.pti-poe2 .pti-rar { padding: 0 7px 0 8px; box-sizing: border-box; }
+      #pti-bar.pti-poe2 .pti-rar-plates, #pti-bar.pti-poe2 .pti-rar-btn { height: 24px; }
+      #pti-bar.pti-poe2 .pti-rar-btn { font-size: 13px; color: rgba(var(--rarity), .72); }
+      #pti-bar.pti-poe2 .pti-rar-btn:hover { color: rgb(var(--rarity)); }
+      #pti-bar.pti-poe2 .pti-rar-btn::before {
+        border-width: 0 0 1px; border-color: transparent; background: none;
+        -webkit-mask-image: none; mask-image: none;
+      }
+      #pti-bar.pti-poe2 .pti-rar-name { font-size: 12px; line-height: 13px; }
+      #pti-bar.pti-poe2 .pti-rar-btn.is-active {
+        color: rgb(var(--rarity)); text-shadow: 0 1px 2px #000;
+      }
+      #pti-bar.pti-poe2 .pti-rar-btn.is-active::before {
+        border-color: rgb(var(--rarity));
+        background: radial-gradient(ellipse at 50% 110%, rgba(var(--rarity), .34), transparent 70%);
+      }
+      #pti-bar.pti-poe2 .is-struck .pti-rar-letter::after {
+        width: 17px; margin-left: -8.5px; height: 1.5px; background: #c23a2c;
+      }
+      #pti-bar.pti-poe2 .pti-rar-clear { height: 24px; }`;
 
   (function injectStyle() {
     const style = document.createElement('style');
