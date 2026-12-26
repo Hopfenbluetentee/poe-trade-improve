@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PoE Trade Improve
 // @namespace    poe-trade-improve
-// @version      5.6
+// @version      5.7
 // @description  Compact mirror bar for the PoE trade search filters
 // @license      MIT
 // @copyright    2026 Hopfenbluetentee, https://github.com/Hopfenbluetentee/poe-trade-improve
@@ -52,8 +52,10 @@
   // A path is taken as relative to ART_BASE and gets the .png appended, but
   // a full URL passes through untouched - PoE2 artwork is not served from
   // that tree, so its entries have to name the image outright.
+  // scale=1 serves the 48px variant instead of 78px; w, h and other scale
+  // values make no difference.
   const iconUrl = (path) =>
-    /^https?:\/\//i.test(path) ? path : `${ART_BASE}${path}.png`;
+    /^https?:\/\//i.test(path) ? path : `${ART_BASE}${path}.png?scale=1`;
 
   // Both trade sites run the same Vue application, so every selector and
   // widget below works on either. Only the filter names differ, and those
