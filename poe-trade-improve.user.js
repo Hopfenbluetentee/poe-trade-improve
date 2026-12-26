@@ -129,16 +129,26 @@
         { label: 'Identified', filterTitle: 'Identified',
           path: 'Currency/CurrencyIdentification',
           states: ['Any', 'No', 'Yes'], glow: 'rgba(200,180,130,.9)' },
-        { label: 'Corrupted', filterTitle: 'Corrupted',
+        { label: 'Corrupted',
           path: 'Currency/CurrencyVaal',
-          states: ['Any', 'No', 'Yes'], glow: 'rgba(224,90,58,.9)' },
+          glow: 'rgba(224,90,58,.9)',
+          // Two separate fields here as well: only one of them may be set at
+          // a time, so every state writes both.
+          filterTitles: ['Corrupted', 'Twice Corrupted'],
+          states: [
+            { name: 'Any', values: ['Any', 'Any'] },
+            { name: 'No',  values: ['No',  'Any'] },
+            { name: 'Yes', values: ['Yes', 'Any'] },
+            { name: 'Twice Corrupted', values: ['Any', 'Yes'],
+              title: 'Twice Corrupted' }
+          ] },
         // PoE2 artwork is served from /gen/image/ under a server-signed
         // URL: the base64 segment carries the art path and realm, and the
         // segment after it is a signature that cannot be computed here. So
         // these two name the image outright rather than a 2DItems/ path -
-        // Architect's Orb and Ancient Ribs respectively.
-        { label: 'Twice Corrupted', filterTitle: 'Twice Corrupted',
-          path: 'https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvSW5jdXJzaW9uQ3JhZnRpbmdPcmJzL0luY3Vyc2lvbkdyZWF0ZXJWYWFsT3JiIiwidyI6MSwiaCI6MSwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/09c3772d37/IncursionGreaterVaalOrb.png',
+        // Vaal Cultivation Orb and Ancient Ribs respectively.
+        { label: 'Cultivated Vaal Unique', filterTitle: 'Cultivated Vaal Unique',
+          path: 'https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvSW5jdXJzaW9uQ3JhZnRpbmdPcmJzL0luY3Vyc2lvbkhpc3RvcmljVmFhbE9yYiIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/07d4d75931/IncursionHistoricVaalOrb.png',
           states: ['Any', 'No', 'Yes'], glow: 'rgba(224,60,40,.9)' },
         { label: 'Desecrated', filterTitle: 'Desecrated',
           path: 'https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQWJ5c3MvQW5jaWVudFJpYnMiLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/addabb8b66/AncientRibs.png',
@@ -820,7 +830,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
   // --- Mirrored widgets ----------------------------------------------------
 
   // A toggle owns one of the site's filters in the simple case, but it may
-  // own several: PoE1 keeps Corrupted and Twice Corrupted in separate
+  // own several: the site keeps Corrupted and Twice Corrupted in separate
   // fields, while the bar presents them as one button cycling through four
   // states. Normalise both spellings into a list of titles plus states that
   // say what every owned field has to read.
