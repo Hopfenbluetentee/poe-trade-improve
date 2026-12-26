@@ -231,6 +231,129 @@
     'stroke="currentColor" stroke-width="2.5" stroke-linecap="round">' +
     '<circle cx="10" cy="10" r="6"/><line x1="15" y1="15" x2="20" y2="20"/></svg>';
 
+  // Artwork pathofexile2.com uses for its own buttons and inputs. The URLs are
+  // signed, so they are taken over as they are. Every rule below that draws
+  // one also sets a plain border and background, which show if it is gone.
+  const POE2_ART_BASE = 'https://web.poecdn.com/protected/image/poe2/common/';
+  const POE2_ART = {
+    button: 'buttons/general-button.webp?v=1728427760173&key=uOntD5oyv5_p_vXe98N-bg',
+    buttonHover: 'buttons/general-button-hover.webp?v=1728427760173&key=AGyUQpD93AQmDYpWcpza_A',
+    buttonPressed: 'buttons/general-button-active.webp?v=1728427760173&key=iZagMxBtZ4nvtmtPFJ-3WA',
+    primary: 'buttons/ornate-button.webp?v=1728427760173&key=baISc0RkXmdR2NiZ8TRJag',
+    primaryHover: 'buttons/ornate-button-hover.webp?v=1728427760173&key=uFBbgIiFlMBTf_edSg0iaQ',
+    primaryPressed: 'buttons/ornate-button-active.webp?v=1728427760173&key=4eXT_dEejPOg9GnU27-fEw',
+    field: 'input-bg.webp?v=1752465845364&key=Uyz7xRJcTWJy4EJfOPEJsA',
+    fieldFocus: 'input-bg-focus.webp?v=1752465845364&key=qIEXTH6IRwtX_YkYGH4lgQ',
+    socket: 'item-thumb-bg.webp?v=1743570049348&key=y9ZodtxZleCXQcVG_LjdWA',
+    divider: 'title-line.webp?v=1731928027079&key=JXUDtLb_vxO8AKPgYSGLjg'
+  };
+  const poe2Art = (name) => `url("${POE2_ART_BASE}${POE2_ART[name]}")`;
+
+  // Laid over the base style on pathofexile2.com only. The mirrored buttons
+  // carry their colours inline, hence the !important on theirs.
+  const POE2_THEME = `
+      #pti-bar.pti-poe2 {
+        --sand: #c3ac7f; --gold: #ffe08a; --gold-soft: #f1e4c2;
+        --caps: FontinSmallCaps, Verdana, Arial, sans-serif;
+        background: linear-gradient(180deg, rgba(30, 24, 14, .55), rgba(8, 7, 5, .25)) !important;
+        padding: 12px 14px !important; border-radius: 0 !important;
+      }
+      #pti-bar.pti-poe2 .pti-row + .pti-row {
+        position: relative; border-top: 0; margin-top: 10px; padding-top: 18px;
+      }
+      #pti-bar.pti-poe2 .pti-row + .pti-row::before,
+      #pti-bar.pti-poe2 .pti-row + .pti-row::after {
+        content: ''; position: absolute; left: 0; right: 0; top: 0;
+        pointer-events: none;
+      }
+      #pti-bar.pti-poe2 .pti-row + .pti-row::before {
+        top: 7px; height: 1px;
+        background: linear-gradient(90deg, transparent, #5d4c2c 20%, #5d4c2c 80%, transparent);
+      }
+      #pti-bar.pti-poe2 .pti-row + .pti-row::after {
+        top: -3px; height: 15px; background: ${poe2Art('divider')} no-repeat center top;
+      }
+
+      #pti-bar.pti-poe2 .pti-left, #pti-bar.pti-poe2 .pti-right { gap: 24px; margin: 0 8px; }
+      #pti-bar.pti-poe2 .power-control-mirror {
+        min-height: 28px; padding: 0 12px !important;
+        background: #1c1309 !important; border: 1px solid #6b5533 !important;
+        border-image: ${poe2Art('button')} 6 12 fill / 6px 12px / 4px 8px 5px !important;
+        color: var(--gold) !important; font: 400 15px/1 var(--caps) !important;
+        letter-spacing: normal !important; text-transform: none !important;
+        text-shadow: 0 1px 2px #000;
+      }
+      #pti-bar.pti-poe2 .power-control-mirror:hover {
+        filter: none; color: var(--gold-soft) !important;
+        border-image-source: ${poe2Art('buttonHover')} !important;
+      }
+      #pti-bar.pti-poe2 .power-control-mirror:active {
+        color: #6f604a !important;
+        border-image-source: ${poe2Art('buttonPressed')} !important;
+      }
+      #pti-bar.pti-poe2 .power-control-mirror.pti-primary {
+        min-width: 96px; margin: 0 6px 0 4px;
+        background: #7a3a08 !important;
+        border-image: ${poe2Art('primary')} 24 fill / 17px / 11px 12px 10px !important;
+        color: #fff !important; font-size: 17px !important;
+      }
+      #pti-bar.pti-poe2 .power-control-mirror.pti-primary:hover {
+        border-image-source: ${poe2Art('primaryHover')} !important;
+      }
+      #pti-bar.pti-poe2 .power-control-mirror.pti-primary:active {
+        color: #6f604a !important;
+        border-image-source: ${poe2Art('primaryPressed')} !important;
+      }
+      #pti-bar.pti-poe2 .power-control-mirror.is-running {
+        border-image-source: ${poe2Art('buttonHover')} !important;
+        color: #fff !important; box-shadow: 0 0 12px 3px rgba(214, 130, 40, .45);
+        text-shadow: 0 0 6px var(--gold), 0 1px 2px #000;
+      }
+
+      /* Toggles sit in item sockets */
+      #pti-bar.pti-poe2 .power-control-btn {
+        padding: 5px !important; border-radius: 0;
+        background: #0b0a08 !important; border: 1px solid #3d3323 !important;
+        border-image: ${poe2Art('socket')} 12 fill / 9px !important;
+        transition: filter .12s;
+      }
+      #pti-bar.pti-poe2 .power-control-btn:hover { filter: brightness(1.35); }
+      #pti-bar.pti-poe2 .power-control-btn > span { border-radius: 2px !important; }
+
+      /* Still waiting for its filter, or this league has none */
+      #pti-bar.pti-poe2 .pti-field:empty, #pti-bar.pti-poe2 .pti-cur:empty { display: none; }
+      #pti-bar.pti-poe2 .pti-field, #pti-bar.pti-poe2 .pti-cur {
+        height: 28px; margin: 0 4px; overflow: visible; border-radius: 0;
+        background: #0d0c09; border: 1px solid #3d3323;
+        border-image: ${poe2Art('field')} 8 14 fill / 8px 14px / 4px;
+      }
+      #pti-bar.pti-poe2 .pti-field:focus-within {
+        border-image-source: ${poe2Art('fieldFocus')};
+        box-shadow: 0 0 5px 3px rgba(70, 58, 32, .4);
+      }
+      #pti-bar.pti-poe2 .pti-field-label {
+        padding: 0 8px 0 11px; background: none; border-right-color: #3d3323;
+        color: var(--sand); font: 400 15px/1 var(--caps);
+        letter-spacing: normal; text-transform: none;
+      }
+      #pti-bar.pti-poe2 .pti-inputs input {
+        background: none; color: var(--gold-soft); font: 400 14px/1 var(--caps);
+      }
+      #pti-bar.pti-poe2 .pti-inputs input:first-child { border-right-color: #2c2519; }
+      #pti-bar.pti-poe2 .pti-inputs input::placeholder { color: #6d624b; }
+      #pti-bar.pti-poe2 .pti-inputs input:focus { background: rgba(195, 172, 127, .1); }
+      #pti-bar.pti-poe2 .pti-clear { width: 20px; margin-right: 7px; border-left: 0; background: none; }
+      #pti-bar.pti-poe2 .pti-clear:hover { background: none; color: #ff8a78; }
+
+      #pti-bar.pti-poe2 .pti-cur-btn {
+        height: 24px; border-radius: 0; color: #8a7d62; font: 400 15px/1 var(--caps);
+      }
+      #pti-bar.pti-poe2 .pti-cur-btn:hover { color: var(--gold-soft); }
+      #pti-bar.pti-poe2 .pti-cur-btn.is-active {
+        color: var(--gold); border-color: transparent; border-bottom-color: var(--gold);
+        background: radial-gradient(ellipse at 50% 110%, rgba(255, 200, 90, .38), transparent 70%);
+      }`;
+
   (function injectStyle() {
     const style = document.createElement('style');
     style.textContent = `
@@ -415,6 +538,7 @@
         #pti-bar .pti-rarity { order: 2; }
         #pti-bar .pti-price  { order: 3; }
       }
+      ${IS_POE2_SITE ? POE2_THEME : ''}
     `;
     (document.head || document.documentElement).appendChild(style);
   })();
@@ -1398,6 +1522,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'power-control-mirror';
+      if (spec === SITE_BUTTONS.search) button.classList.add('pti-primary');
       button.style.cssText =
         `cursor:pointer;border:1px solid ${baseBorder};` +
         `background:${baseBg};color:#e0d6c0;font-size:12px;` +
@@ -1419,6 +1544,13 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         if (icon) button.title = caption;
         else button.textContent = caption;
 
+        const addedClasses = original.className.replace(initialClasses, '').trim();
+        const childClasses = [...original.querySelectorAll('span')]
+          .map(span => span.className).join(' ');
+        const isActive = /active|running|live-active|stop/i.test(
+          `${addedClasses} ${childClasses}`) || /stop|deactivate/i.test(captionOf(original));
+        button.classList.toggle('is-running', isActive);
+
         if (useSkin) {
           // Re-read while the original is still on screen; it may change colour
           if (original.offsetParent !== null || original.getClientRects().length) {
@@ -1429,12 +1561,6 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         }
         // A pinned palette stays put; no active-state tinting.
         if (palette) return;
-
-        const addedClasses = original.className.replace(initialClasses, '').trim();
-        const childClasses = [...original.querySelectorAll('span')]
-          .map(span => span.className).join(' ');
-        const isActive = /active|running|live-active|stop/i.test(
-          `${addedClasses} ${childClasses}`) || /stop|deactivate/i.test(captionOf(original));
 
         button.style.background = isActive ? BUTTON_ACTIVE_BG : BUTTON_BG;
         button.style.borderColor = isActive ? BUTTON_ACTIVE_BORDER : BUTTON_BORDER;
@@ -1593,7 +1719,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
 
     const bar = document.createElement('div');
     bar.id = 'pti-bar';
-    bar.className = 'power-controls';
+    bar.className = IS_POE2_SITE ? 'power-controls pti-poe2' : 'power-controls';
     bar.style.cssText =
       'display:flex;flex-direction:column;align-items:stretch;' +
       'padding:8px 12px;margin:8px 0;' +
