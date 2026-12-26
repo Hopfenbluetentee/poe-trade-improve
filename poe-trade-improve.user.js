@@ -178,6 +178,7 @@
       currencies: [
         { label: 'Any', option: 'Exalted Orb Equivalent' },
         { icon: 'Currency/CurrencyAddModToRare', option: 'Exalted Orb', title: 'Exalted Orb' },
+        { icon: 'Currency/CurrencyRerollRare',   option: 'Chaos Orb',   title: 'Chaos Orb' },
         { icon: 'Currency/CurrencyModValues',    option: 'Divine Orb',  title: 'Divine Orb' }
       ]
     }
