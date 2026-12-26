@@ -316,36 +316,47 @@
         background: #2b2519; border-color: #6b5f47; color: #e8d9b5;
       }
       #pti-bar .pti-cur-btn.is-active img { filter: none; opacity: 1; }
-      /* Rarity strip: one continuous band modelled on the in-game item
-         titles, fading out at both ends. Each button brings its item colour
-         along as --rarity. */
-      #pti-bar .pti-rar { display: inline-flex; align-items: center; height: 26px; }
+      /* Rarity strip: small plates modelled on the in-game item titles,
+         fading out at both ends. Each button brings its item colour along as
+         --rarity. Idle plates show a letter, the picked one its full name. */
+      #pti-bar .pti-rar {
+        display: inline-flex; align-items: center; gap: 4px; height: 26px;
+      }
       #pti-bar .pti-rar-btn {
+        --fade: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
         position: relative;
         display: inline-flex; align-items: center; justify-content: center;
-        width: 29px; height: 26px; padding: 0;
-        border: solid rgba(var(--rarity), .55); border-width: 1px 0; border-radius: 0;
-        background: rgba(var(--rarity), .17); color: rgba(var(--rarity), .9);
-        font: 700 13px/1 var(--font-titles, Georgia, serif); cursor: pointer;
-        text-shadow: 0 1px 2px #000;
-        transition: background .12s, border-color .12s, color .12s;
+        min-width: 28px; height: 26px; padding: 0; border: 0; background: none;
+        color: rgba(var(--rarity), .9);
+        font: 700 13px/1 var(--font-titles, Georgia, serif);
+        white-space: nowrap; cursor: pointer; text-shadow: 0 1px 2px #000;
+        transition: color .12s;
       }
-      #pti-bar .pti-rar-btn:first-child {
-        background: linear-gradient(90deg, transparent, rgba(var(--rarity), .17) 60%);
+      #pti-bar .pti-rar-btn::before {
+        content: ''; position: absolute; inset: 0; pointer-events: none;
+        border: solid rgba(var(--rarity), .7); border-width: 1px 0;
+        background: rgba(var(--rarity), .2);
+        -webkit-mask-image: var(--fade); mask-image: var(--fade);
+        transition: background .12s, border-color .12s;
       }
-      #pti-bar .pti-rar-btn:nth-last-child(2) {
-        background: linear-gradient(90deg, rgba(var(--rarity), .17) 40%, transparent);
+      #pti-bar .pti-rar-btn:hover::before { background: rgba(var(--rarity), .38); }
+      #pti-bar .pti-rar-btn > span { position: relative; }
+      /* max-width rather than display, so that unfolding can be animated */
+      #pti-bar .pti-rar-name {
+        max-width: 0; padding: 0; overflow: hidden; font-size: 12px; line-height: 26px;
+        transition: max-width .15s ease-out, padding .15s ease-out;
       }
-      #pti-bar .pti-rar-btn:hover { background: rgba(var(--rarity), .34); }
       #pti-bar .pti-rar-btn.is-active {
-        background: radial-gradient(ellipse at center,
-          rgba(var(--rarity), .85), rgba(var(--rarity), .3));
-        border-color: rgb(var(--rarity)); color: #fff;
-        text-shadow: 0 0 6px rgb(var(--rarity)), 0 1px 2px #000, 0 0 2px #000;
+        color: #fff; text-shadow: 0 0 6px rgb(var(--rarity)), 0 1px 2px #000, 0 0 2px #000;
       }
+      #pti-bar .pti-rar-btn.is-active::before {
+        background: rgba(var(--rarity), .6); border-color: rgb(var(--rarity));
+      }
+      #pti-bar .pti-rar-btn.is-active .pti-rar-letter { display: none; }
+      #pti-bar .pti-rar-btn.is-active .pti-rar-name { max-width: 110px; padding: 0 12px; }
       /* A drawn bar rather than text-decoration: at this size line-through
          renders as a hairline and is easy to miss. */
-      #pti-bar .pti-rar-btn.is-struck::after {
+      #pti-bar .pti-rar-btn.is-struck:not(.is-active)::after {
         content: ''; position: absolute; left: 50%; top: 50%;
         width: 20px; height: 2px; margin: -1px 0 0 -10px;
         background: #e8352a; box-shadow: 0 0 0 1px #000;
@@ -1195,7 +1206,13 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         const button = document.createElement('button');
         button.type = 'button';
         button.className = rarity.struck ? 'pti-rar-btn is-struck' : 'pti-rar-btn';
-        button.textContent = rarity.label;
+        const letter = document.createElement('span');
+        letter.className = 'pti-rar-letter';
+        letter.textContent = rarity.label;
+        const name = document.createElement('span');
+        name.className = 'pti-rar-name';
+        name.textContent = rarity.option.replace(/^Any /, '');
+        button.append(letter, name);
         button.title = rarity.option;
         button.style.setProperty('--rarity', rarity.rgb);
 
