@@ -316,45 +316,47 @@
         background: #2b2519; border-color: #6b5f47; color: #e8d9b5;
       }
       #pti-bar .pti-cur-btn.is-active img { filter: none; opacity: 1; }
-      /* Rarity strip: same frame as the currency one, but each button is
-         tinted with its item colour instead of carrying an icon. The tints
-         themselves are applied inline, since they vary per button. */
+      /* Rarity strip: one continuous band modelled on the in-game item
+         titles, fading out at both ends. Each button brings its item colour
+         along as --rarity. */
+      #pti-bar .pti-rar { display: inline-flex; align-items: center; height: 26px; }
       #pti-bar .pti-rar-btn {
         position: relative;
         display: inline-flex; align-items: center; justify-content: center;
-        height: 22px; min-width: 26px; padding: 0 7px;
-        border: 1px solid transparent; border-radius: 3px;
-        font-size: 11px; font-weight: 700; font-family: inherit;
-        letter-spacing: .5px; line-height: 1; cursor: pointer;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, .85);
-        transition: background .12s, border-color .12s, color .12s,
-                    box-shadow .12s, transform .12s;
+        width: 29px; height: 26px; padding: 0;
+        border: solid rgba(var(--rarity), .55); border-width: 1px 0; border-radius: 0;
+        background: rgba(var(--rarity), .17); color: rgba(var(--rarity), .9);
+        font: 700 13px/1 var(--font-titles, Georgia, serif); cursor: pointer;
+        text-shadow: 0 1px 2px #000;
+        transition: background .12s, border-color .12s, color .12s;
       }
-      #pti-bar .pti-rar-btn:hover { filter: brightness(1.3); transform: translateY(-1px); }
-      #pti-bar .pti-rar-btn:active { transform: translateY(0); }
+      #pti-bar .pti-rar-btn:first-child {
+        background: linear-gradient(90deg, transparent, rgba(var(--rarity), .17) 60%);
+      }
+      #pti-bar .pti-rar-btn:nth-last-child(2) {
+        background: linear-gradient(90deg, rgba(var(--rarity), .17) 40%, transparent);
+      }
+      #pti-bar .pti-rar-btn:hover { background: rgba(var(--rarity), .34); }
+      #pti-bar .pti-rar-btn.is-active {
+        background: radial-gradient(ellipse at center,
+          rgba(var(--rarity), .85), rgba(var(--rarity), .3));
+        border-color: rgb(var(--rarity)); color: #fff;
+        text-shadow: 0 0 6px rgb(var(--rarity)), 0 1px 2px #000, 0 0 2px #000;
+      }
       /* A drawn bar rather than text-decoration: at this size line-through
-         renders as a hairline and is easy to miss. currentColor keeps it in
-         step with the button's own idle/picked colour. */
+         renders as a hairline and is easy to miss. */
       #pti-bar .pti-rar-btn.is-struck::after {
-        content: ''; position: absolute; left: 12%; right: 12%; top: 50%;
-        height: 2.5px; margin-top: -1.25px; border-radius: 2px;
-        background: currentColor;
-        box-shadow: 0 0 0 1px rgba(0, 0, 0, .7);
-        pointer-events: none;
-      }
-      #pti-bar .pti-rar-sep {
-        flex: 0 0 auto; width: 1px; height: 15px; margin: 0 3px;
-        background: #3b3428;
+        content: ''; position: absolute; left: 50%; top: 50%;
+        width: 20px; height: 2px; margin: -1px 0 0 -10px;
+        background: #e8352a; box-shadow: 0 0 0 1px #000;
+        transform: rotate(-35deg); pointer-events: none;
       }
       #pti-bar .pti-rar-clear {
-        min-width: 22px; padding: 0 5px; font-size: 13px;
-        background: linear-gradient(180deg, rgba(150, 40, 32, .3), rgba(150, 40, 32, .1));
-        border-color: rgba(217, 80, 63, .35);
-        color: #d9503f;
+        width: 20px; height: 26px; margin-left: 2px; padding: 0;
+        border: 0; background: none; color: #e0523f;
+        font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer;
       }
-      #pti-bar .pti-rar-clear:hover {
-        background: #c0392b; border-color: #e0705f; color: #fff; filter: none;
-      }
+      #pti-bar .pti-rar-clear:hover { color: #ff8a78; }
       #pti-bar .power-control-btn { border-radius: ${RADIUS}; }
       #pti-bar .power-control-btn:hover { background: rgba(255,255,255,.06); }
       #pti-bar .power-control-mirror:hover { filter: brightness(1.15); }
@@ -1156,34 +1158,13 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     });
   }
 
-  // Tinted at low alpha when idle, lit up when picked. The gradient plus the
-  // inner top highlight give the chips some depth; the picked one gets a
-  // halo in its own item colour, echoing the toggle icons' glow.
-  function setRarityLook(button, rgb, active) {
-    button.classList.toggle('is-active', active);
-    if (active) {
-      button.style.background =
-        `linear-gradient(180deg, rgba(${rgb}, .45), rgba(${rgb}, .18))`;
-      button.style.borderColor = `rgba(${rgb}, .9)`;
-      button.style.color = `rgb(${rgb})`;
-      button.style.boxShadow =
-        `0 0 7px rgba(${rgb}, .45), inset 0 1px 0 rgba(255, 255, 255, .18)`;
-      return;
-    }
-    button.style.background =
-      `linear-gradient(180deg, rgba(${rgb}, .16), rgba(${rgb}, .05))`;
-    button.style.borderColor = `rgba(${rgb}, .28)`;
-    button.style.color = `rgba(${rgb}, .72)`;
-    button.style.boxShadow = 'inset 0 1px 0 rgba(255, 255, 255, .06)';
-  }
-
   // Item Rarity as a strip of tinted letter buttons instead of a combobox,
   // closed off by the same × the other filters use for clearing.
   function addRarityMirror(slot, config) {
     const { label, filterTitle } = config;
 
     const box = document.createElement('span');
-    box.className = 'pti-cur';
+    box.className = 'pti-rar';
     slot.appendChild(box);
 
     waitForMultiselectFilter(filterTitle, (filter) => {
@@ -1204,7 +1185,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
       function syncRarity() {
         const current = readSelected(multiselect).trim().toLowerCase();
         buttons.forEach(({ element, rarity }) => {
-          setRarityLook(element, rarity.rgb, current === rarity.option.toLowerCase());
+          element.classList.toggle('is-active', current === rarity.option.toLowerCase());
         });
         box.title = `${label}: ${readSelected(multiselect)}`;
         syncClear();
@@ -1216,7 +1197,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         button.className = rarity.struck ? 'pti-rar-btn is-struck' : 'pti-rar-btn';
         button.textContent = rarity.label;
         button.title = rarity.option;
-        setRarityLook(button, rarity.rgb, false);
+        button.style.setProperty('--rarity', rarity.rgb);
 
         // Clicking the picked chip again releases it, on top of the × below.
         button.addEventListener('click', () => {
@@ -1228,15 +1209,11 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         return { element: button, rarity };
       });
 
-      const separator = document.createElement('span');
-      separator.className = 'pti-rar-sep';
-      box.appendChild(separator);
-
       // Same semantics as the range filters' × : greyed out when there is
       // nothing to clear, and while a live search holds the filters.
       const clearButton = document.createElement('button');
       clearButton.type = 'button';
-      clearButton.className = 'pti-rar-btn pti-rar-clear';
+      clearButton.className = 'pti-rar-clear';
       clearButton.textContent = '×';
       clearButton.addEventListener('click', () => choose('Any'));
       box.appendChild(clearButton);
