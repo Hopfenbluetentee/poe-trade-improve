@@ -323,15 +323,15 @@
          plates share it: one unfolds while the others give way, so nothing
          next to the strip ever moves. */
       #pti-bar .pti-rar { display: inline-flex; align-items: center; height: 26px; }
-      #pti-bar .pti-rar-plates { display: flex; gap: 4px; height: 26px; }
+      #pti-bar .pti-rar-plates { display: flex; gap: 1px; height: 26px; }
       #pti-bar .pti-rar-btn {
-        --fade: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+        --fade: linear-gradient(90deg, transparent, #000 5px, #000 calc(100% - 5px), transparent);
         --ease: cubic-bezier(.3, 0, .2, 1);
         position: relative; overflow: hidden;
         flex: 1 0 28px; min-width: 0; height: 26px;
         padding: 0; border: 0; background: none;
         color: rgba(var(--rarity), .9);
-        font: 700 13px/1 var(--font-titles, Georgia, serif);
+        font: 700 12px/1 var(--font-titles, Georgia, serif);
         white-space: nowrap; cursor: pointer; text-shadow: 0 1px 2px #000;
         transition: flex-basis .24s var(--ease), color .24s;
       }
@@ -349,7 +349,7 @@
         position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
         transition: opacity .12s .1s;
       }
-      #pti-bar .pti-rar-name { font-size: 12px; }
+      #pti-bar .pti-rar-name { font-size: 11px; line-height: 12px; }
       #pti-bar .pti-rar-btn:not(.is-active) .pti-rar-name,
       #pti-bar .pti-rar-btn.is-active .pti-rar-letter {
         opacity: 0; transition: opacity .08s;
@@ -1246,11 +1246,11 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
       // font has loaded, since that changes the text widths.
       function measurePlates() {
         const widths = buttons.map(({ element, name }) => {
-          const width = name.offsetWidth + 24;
+          const width = name.offsetWidth + 20;
           element.style.setProperty('--open-width', `${width}px`);
           return width;
         });
-        const idle = (buttons.length - 1) * (28 + 4);
+        const idle = (buttons.length - 1) * (28 + 1);
         plates.style.width = `${idle + Math.max(...widths)}px`;
       }
       measurePlates();
