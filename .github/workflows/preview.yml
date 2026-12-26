@@ -1,0 +1,104 @@
+name: Preview
+
+on:
+  pull_request:
+    paths:
+      - poe-trade-improve.user.js
+      - tools/**
+      - tests/site.js
+      - package-lock.json
+      - .github/workflows/preview.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The merge commit and its parents; the first parent is main
+          fetch-depth: 2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          git show HEAD^1:poe-trade-improve.user.js > "$RUNNER_TEMP/before.user.js"
+          node tools/preview.js "$RUNNER_TEMP/before.user.js" poe-trade-improve.user.js preview
+      - uses: actions/upload-artifact@v7
+        with:
+          name: preview
+          path: preview
+          retention-days: 14
+
+  # Separate, because this one may write: it runs nothing from the pull request.
+  comment:
+    needs: pictures
+    # Pull requests from forks get a read-only token
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: preview
+          path: preview
+
+      # Comments cannot carry uploaded files, so the pictures live on a branch
+      # of their own: a single commit holding the latest set per pull request.
+      - name: Store the pictures
+        run: |
+          git init -q store && cd store
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          for attempt in 1 2 3 4 5; do
+            git checkout -q --orphan "try-$attempt"
+            git rm -rfq --ignore-unmatch .
+            old=$(git ls-remote origin refs/heads/previews | cut -f1)
+            if [ -n "$old" ]; then
+              git fetch -q --depth 1 origin "$old"
+              git checkout -q "$old" -- .
+            fi
+            rm -rf "pr-$NUMBER"
+            mkdir -p "pr-$NUMBER/$HEAD_SHA"
+            cp ../preview/*.png "pr-$NUMBER/$HEAD_SHA/"
+            git add -A
+            git commit -qm 'Preview pictures for pull requests'
+            # Refused if another pull request was faster; then start over
+            if git push -q --force-with-lease="refs/heads/previews:$old" origin HEAD:refs/heads/previews; then
+              exit 0
+            fi
+            sleep $((attempt * 2))
+          done
+          exit 1
+
+      - name: Write the comment
+        run: |
+          install="https://github.com/$REPO/raw/$HEAD_SHA/poe-trade-improve.user.js"
+          images="https://raw.githubusercontent.com/$REPO/previews/pr-$NUMBER/$HEAD_SHA/"
+          sed -e "s|{{INSTALL}}|$install|" -e "s|{{IMAGES}}|$images|" preview/comment.md > body.md
+          id=$(gh api "repos/$REPO/issues/$NUMBER/comments?per_page=100" --jq \
+            'map(select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- pti-preview -->")))) | .[0].id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@body.md --silent
+          else
+            gh api "repos/$REPO/issues/$NUMBER/comments" -F body=@body.md --silent
+          fi

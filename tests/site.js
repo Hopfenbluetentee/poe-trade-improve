@@ -73,8 +73,9 @@ const TEMPLATE = `
   </div>`;
 
 // Opens the stand-in and runs the script on it. With `open: false` the
-// visitor starts elsewhere on the site, before any trade search.
-async function openSite(page, site, { open = true } = {}) {
+// visitor starts elsewhere on the site, before any trade search. `artwork`
+// answers image and font requests; blank images stand in for them otherwise.
+async function openSite(page, site, { open = true, script = SCRIPT, artwork } = {}) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -86,6 +87,7 @@ async function openSite(page, site, { open = true } = {}) {
         body: '<!DOCTYPE html><body><div id="app"></div></body>'
       });
     }
+    if (artwork && request.url().startsWith('https://web.poecdn.com/')) return artwork(route);
     if (request.resourceType() === 'image') {
       return route.fulfill({
         contentType: 'image/svg+xml',
@@ -120,7 +122,7 @@ async function openSite(page, site, { open = true } = {}) {
     }).mount('#app');
   }, { site, rarities: RARITIES, template: TEMPLATE, open });
 
-  await page.evaluate(fs.readFileSync(SCRIPT, 'utf8'));
+  await page.evaluate(fs.readFileSync(script, 'utf8'));
 
   return {
     errors,
