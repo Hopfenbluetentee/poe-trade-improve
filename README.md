@@ -3,8 +3,10 @@
 A small Tampermonkey script to improve the trade website experience of Path of Exile.
 
 It adds a compact bar above the search filters on
-`https://www.pathofexile.com/trade/search/*`, mirroring the filters you reach for
-most often so you do not have to scroll through the filter panel for them.
+`https://www.pathofexile.com/trade/search/*` (PoE1) and
+`https://www.pathofexile.com/trade2/search/*` (PoE2), mirroring the filters you
+reach for most often so you do not have to scroll through the filter panel for
+them.
 
 ![The bar sitting above the trade results: rarity chips, item level, gem level,
 quality, strands and intangibility ranges, buyout price with currency shortcuts,
