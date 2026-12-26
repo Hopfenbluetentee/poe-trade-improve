@@ -318,49 +318,61 @@
       #pti-bar .pti-cur-btn.is-active img { filter: none; opacity: 1; }
       /* Rarity strip: small plates modelled on the in-game item titles,
          fading out at both ends. Each button brings its item colour along as
-         --rarity. Idle plates show a letter, the picked one its full name. */
-      #pti-bar .pti-rar {
-        display: inline-flex; align-items: center; gap: 4px; height: 26px;
-      }
+         --rarity. Idle plates show a letter, the picked one its full name.
+         The strip has a fixed width with room for the longest name, and the
+         plates share it: one unfolds while the others give way, so nothing
+         next to the strip ever moves. */
+      #pti-bar .pti-rar { display: inline-flex; align-items: center; height: 26px; }
+      #pti-bar .pti-rar-plates { display: flex; gap: 4px; height: 26px; }
       #pti-bar .pti-rar-btn {
         --fade: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
-        position: relative;
-        display: inline-flex; align-items: center; justify-content: center;
-        min-width: 28px; height: 26px; padding: 0; border: 0; background: none;
+        --ease: cubic-bezier(.3, 0, .2, 1);
+        position: relative; overflow: hidden;
+        flex: 1 0 28px; min-width: 0; height: 26px;
+        padding: 0; border: 0; background: none;
         color: rgba(var(--rarity), .9);
         font: 700 13px/1 var(--font-titles, Georgia, serif);
         white-space: nowrap; cursor: pointer; text-shadow: 0 1px 2px #000;
-        transition: color .12s;
+        transition: flex-basis .24s var(--ease), color .24s;
       }
       #pti-bar .pti-rar-btn::before {
         content: ''; position: absolute; inset: 0; pointer-events: none;
         border: solid rgba(var(--rarity), .7); border-width: 1px 0;
         background: rgba(var(--rarity), .2);
         -webkit-mask-image: var(--fade); mask-image: var(--fade);
-        transition: background .12s, border-color .12s;
+        transition: background .24s, border-color .24s;
       }
       #pti-bar .pti-rar-btn:hover::before { background: rgba(var(--rarity), .38); }
-      #pti-bar .pti-rar-btn > span { position: relative; }
-      /* max-width rather than display, so that unfolding can be animated */
-      #pti-bar .pti-rar-name {
-        max-width: 0; padding: 0; overflow: hidden; font-size: 12px; line-height: 26px;
-        transition: max-width .15s ease-out, padding .15s ease-out;
+      /* Letter and name lie on top of each other and cross-fade; whichever
+         comes in waits until the other one is gone. */
+      #pti-bar .pti-rar-btn > span {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        transition: opacity .12s .1s;
+      }
+      #pti-bar .pti-rar-name { font-size: 12px; }
+      #pti-bar .pti-rar-btn:not(.is-active) .pti-rar-name,
+      #pti-bar .pti-rar-btn.is-active .pti-rar-letter {
+        opacity: 0; transition: opacity .08s;
       }
       #pti-bar .pti-rar-btn.is-active {
+        flex-basis: var(--open-width);
         color: #fff; text-shadow: 0 0 6px rgb(var(--rarity)), 0 1px 2px #000, 0 0 2px #000;
       }
       #pti-bar .pti-rar-btn.is-active::before {
         background: rgba(var(--rarity), .6); border-color: rgb(var(--rarity));
       }
-      #pti-bar .pti-rar-btn.is-active .pti-rar-letter { display: none; }
-      #pti-bar .pti-rar-btn.is-active .pti-rar-name { max-width: 110px; padding: 0 12px; }
       /* A drawn bar rather than text-decoration: at this size line-through
-         renders as a hairline and is easy to miss. */
-      #pti-bar .pti-rar-btn.is-struck:not(.is-active)::after {
+         renders as a hairline and is easy to miss. Part of the letter, so it
+         fades along with it. */
+      #pti-bar .is-struck .pti-rar-letter::after {
         content: ''; position: absolute; left: 50%; top: 50%;
         width: 20px; height: 2px; margin: -1px 0 0 -10px;
         background: #e8352a; box-shadow: 0 0 0 1px #000;
-        transform: rotate(-35deg); pointer-events: none;
+        transform: rotate(-35deg);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #pti-bar .pti-rar-btn, #pti-bar .pti-rar-btn::before,
+        #pti-bar .pti-rar-btn > span { transition: none !important; }
       }
       #pti-bar .pti-rar-clear {
         width: 20px; height: 26px; margin-left: 2px; padding: 0;
@@ -1202,6 +1214,10 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         syncClear();
       }
 
+      const plates = document.createElement('span');
+      plates.className = 'pti-rar-plates';
+      box.appendChild(plates);
+
       const buttons = RARITIES.map((rarity) => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -1222,9 +1238,23 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         });
 
         lockElement(button);
-        box.appendChild(button);
-        return { element: button, rarity };
+        plates.appendChild(button);
+        return { element: button, name, rarity };
       });
+
+      // Reserves room for the longest name. Repeated once the site's title
+      // font has loaded, since that changes the text widths.
+      function measurePlates() {
+        const widths = buttons.map(({ element, name }) => {
+          const width = name.offsetWidth + 24;
+          element.style.setProperty('--open-width', `${width}px`);
+          return width;
+        });
+        const idle = (buttons.length - 1) * (28 + 4);
+        plates.style.width = `${idle + Math.max(...widths)}px`;
+      }
+      measurePlates();
+      if (document.fonts) document.fonts.ready.then(measurePlates);
 
       // Same semantics as the range filters' × : greyed out when there is
       // nothing to clear, and while a live search holds the filters.
