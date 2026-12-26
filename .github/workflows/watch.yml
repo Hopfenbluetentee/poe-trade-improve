@@ -1,0 +1,42 @@
+name: Watch the trade site
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+  # A trial run without an issue when the check itself changes
+  pull_request:
+    paths:
+      - tools/watch.js
+      - .github/workflows/watch.yml
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node tools/watch.js
+
+  watch:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node tools/watch.js --issue
+        env:
+          GH_TOKEN: ${{ github.token }}
