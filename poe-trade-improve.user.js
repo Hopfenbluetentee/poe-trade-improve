@@ -211,11 +211,11 @@
   // toggle's own colour, and `badge` is laid over the artwork - that is how
   // "corrupted" and "corrupted twice" stay apart at a glance.
   const ICON_STATE_LOOK = {
-    Any: { filter: 'grayscale(0.85) brightness(1.25) contrast(1.1)', opacity: '0.85' },
-    Yes: { filter: 'brightness(1.15)', opacity: '1', glow: true },
-    No:  { filter: 'brightness(0.85) saturate(0.8)', opacity: '1', banned: true },
+    Any: { filter: 'grayscale(0.8) brightness(1.7)', opacity: '1' },
+    Yes: { filter: 'brightness(1.3)', opacity: '1', glow: true },
+    No:  { filter: 'brightness(1.05) saturate(0.85)', opacity: '1', banned: true },
     'Twice Corrupted': {
-      filter: 'brightness(1.3) saturate(1.2)', opacity: '1', glow: true, badge: '2×'
+      filter: 'brightness(1.45) saturate(1.2)', opacity: '1', glow: true, badge: '2×'
     }
   };
 
@@ -306,7 +306,7 @@
       }
       #pti-bar .pti-cur-btn img {
         display: block; width: 18px; height: 18px; object-fit: contain;
-        filter: grayscale(1) brightness(1.3); opacity: .55;
+        filter: grayscale(1) brightness(1.6); opacity: .75;
         transition: filter .12s, opacity .12s;
       }
       #pti-bar .pti-cur-btn:hover { background: rgba(255,255,255,.06); }
