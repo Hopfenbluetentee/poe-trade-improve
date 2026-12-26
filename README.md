@@ -76,6 +76,10 @@ each for PoE1, PoE2 and pathofexile2.com. The stand-in lives in `tests/site.js`.
 cannot tell when the real site changes, so a quick look at the live site is still
 part of a release. Every pull request runs the tests automatically.
 
+A pull request that changes the script also gets a comment with pictures of the bar
+before and after, an install link for exactly that version, and what to check on the
+live site. `node tools/preview.js <before> <after> <folder>` creates the same locally.
+
 ## License
 
 [MIT](LICENSE)
