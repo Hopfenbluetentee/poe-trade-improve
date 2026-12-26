@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PoE Trade Improve
 // @namespace    poe-trade-improve
-// @version      5.6
+// @version      5.7
 // @description  Compact mirror bar for the PoE trade search filters
 // @license      MIT
 // @copyright    2026 Hopfenbluetentee, https://github.com/Hopfenbluetentee/poe-trade-improve
@@ -25,12 +25,7 @@
   const STEP_MS = 1500;        // pause between steps when SLOW_SELECT is on
   const SELECT_STEP_MS = 30;   // selectOption's own pause between its steps
 
-  // How long one selectOption takes end to end: it waits once before
-  // clicking the option and once more before releasing the field. A toggle
-  // that writes several fields has to let that finish before touching the
-  // next one, so derive the gap instead of keeping a second number in step
-  // by hand.
-  const selectSettleMs = () => (SLOW_SELECT ? STEP_MS : SELECT_STEP_MS) * 2 + 10;
+  const SELECT_TRIES = 15;     // steps to wait for an option to be rendered
 
   // Viewport widths at which the bar gives something up, cheapest first:
   // long captions shrink to abbreviations, then the single line breaks up.
@@ -52,8 +47,10 @@
   // A path is taken as relative to ART_BASE and gets the .png appended, but
   // a full URL passes through untouched - PoE2 artwork is not served from
   // that tree, so its entries have to name the image outright.
+  // scale=1 serves the 48px variant instead of 78px; w, h and other scale
+  // values make no difference.
   const iconUrl = (path) =>
-    /^https?:\/\//i.test(path) ? path : `${ART_BASE}${path}.png`;
+    /^https?:\/\//i.test(path) ? path : `${ART_BASE}${path}.png?scale=1`;
 
   // Both trade sites run the same Vue application, so every selector and
   // widget below works on either. Only the filter names differ, and those
@@ -132,17 +129,31 @@
         { label: 'Identified', filterTitle: 'Identified',
           path: 'Currency/CurrencyIdentification',
           states: ['Any', 'No', 'Yes'], glow: 'rgba(200,180,130,.9)' },
-        { label: 'Corrupted', filterTitle: 'Corrupted',
+        { label: 'Corrupted',
           path: 'Currency/CurrencyVaal',
-          states: ['Any', 'No', 'Yes'], glow: 'rgba(224,90,58,.9)' },
+          glow: 'rgba(224,90,58,.9)',
+          // Two separate fields here as well: only one of them may be set at
+          // a time, so every state writes both.
+          filterTitles: ['Corrupted', 'Twice Corrupted'],
+          states: [
+            { name: 'Any', values: ['Any', 'Any'] },
+            { name: 'No',  values: ['No',  'Any'] },
+            { name: 'Yes', values: ['Yes', 'Any'] },
+            { name: 'Twice Corrupted', values: ['Any', 'Yes'],
+              title: 'Twice Corrupted' }
+          ] },
         // PoE2 artwork is served from /gen/image/ under a server-signed
         // URL: the base64 segment carries the art path and realm, and the
         // segment after it is a signature that cannot be computed here. So
-        // these two name the image outright rather than a 2DItems/ path -
-        // Architect's Orb and Ancient Ribs respectively.
-        { label: 'Twice Corrupted', filterTitle: 'Twice Corrupted',
-          path: 'https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvSW5jdXJzaW9uQ3JhZnRpbmdPcmJzL0luY3Vyc2lvbkdyZWF0ZXJWYWFsT3JiIiwidyI6MSwiaCI6MSwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/09c3772d37/IncursionGreaterVaalOrb.png',
+        // these three name the image outright rather than a 2DItems/ path -
+        // Vaal Cultivation Orb, Omen of Sanctification and Ancient Ribs
+        // respectively.
+        { label: 'Cultivated Vaal Unique', filterTitle: 'Cultivated Vaal Unique',
+          path: 'https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvSW5jdXJzaW9uQ3JhZnRpbmdPcmJzL0luY3Vyc2lvbkhpc3RvcmljVmFhbE9yYiIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/07d4d75931/IncursionHistoricVaalOrb.png',
           states: ['Any', 'No', 'Yes'], glow: 'rgba(224,60,40,.9)' },
+        { label: 'Sanctified', filterTitle: 'Sanctified',
+          path: 'https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvT21lbnMvT21lbk9uRGl2aW5lU2FuY3RpZnkiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/895416b2b9/OmenOnDivineSanctify.png',
+          states: ['Any', 'No', 'Yes'], glow: 'rgba(255,215,120,.9)' },
         { label: 'Desecrated', filterTitle: 'Desecrated',
           path: 'https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQWJ5c3MvQW5jaWVudFJpYnMiLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/addabb8b66/AncientRibs.png',
           states: ['Any', 'No', 'Yes'], glow: 'rgba(150,110,190,.9)' },
@@ -167,6 +178,7 @@
       currencies: [
         { label: 'Any', option: 'Exalted Orb Equivalent' },
         { icon: 'Currency/CurrencyAddModToRare', option: 'Exalted Orb', title: 'Exalted Orb' },
+        { icon: 'Currency/CurrencyRerollRare',   option: 'Chaos Orb',   title: 'Chaos Orb' },
         { icon: 'Currency/CurrencyModValues',    option: 'Divine Orb',  title: 'Divine Orb' }
       ]
     }
@@ -197,14 +209,15 @@
   };
 
   // `banned` draws the crossed-out overlay, `glow` adds the halo in the
-  // toggle's own colour, and `badge` is laid over the artwork - that is how
+  // toggle's own colour plus a tinted frame, since brightness alone does not
+  // tell on from off, and `badge` is laid over the artwork - that is how
   // "corrupted" and "corrupted twice" stay apart at a glance.
   const ICON_STATE_LOOK = {
-    Any: { filter: 'grayscale(0.85) brightness(1.25) contrast(1.1)', opacity: '0.85' },
-    Yes: { filter: 'brightness(1.15)', opacity: '1', glow: true },
-    No:  { filter: 'brightness(0.85) saturate(0.8)', opacity: '1', banned: true },
+    Any: { filter: 'grayscale(1) brightness(2)', opacity: '0.85' },
+    Yes: { filter: 'brightness(1.3)', opacity: '1', glow: true },
+    No:  { filter: 'brightness(1.05) saturate(0.85)', opacity: '1', banned: true },
     'Twice Corrupted': {
-      filter: 'brightness(1.3) saturate(1.2)', opacity: '1', glow: true, badge: '2×'
+      filter: 'brightness(1.45) saturate(1.2)', opacity: '1', glow: true, badge: '2×'
     }
   };
 
@@ -295,7 +308,7 @@
       }
       #pti-bar .pti-cur-btn img {
         display: block; width: 18px; height: 18px; object-fit: contain;
-        filter: grayscale(1) brightness(1.3); opacity: .55;
+        filter: grayscale(1) brightness(1.6); opacity: .75;
         transition: filter .12s, opacity .12s;
       }
       #pti-bar .pti-cur-btn:hover { background: rgba(255,255,255,.06); }
@@ -303,45 +316,70 @@
         background: #2b2519; border-color: #6b5f47; color: #e8d9b5;
       }
       #pti-bar .pti-cur-btn.is-active img { filter: none; opacity: 1; }
-      /* Rarity strip: same frame as the currency one, but each button is
-         tinted with its item colour instead of carrying an icon. The tints
-         themselves are applied inline, since they vary per button. */
+      /* Rarity strip: small plates modelled on the in-game item titles,
+         fading out at both ends. Each button brings its item colour along as
+         --rarity. Idle plates show a letter, the picked one its full name.
+         The strip has a fixed width with room for the longest name, and the
+         plates share it: one unfolds while the others give way, so nothing
+         next to the strip ever moves. */
+      #pti-bar .pti-rar { display: inline-flex; align-items: center; height: 26px; }
+      #pti-bar .pti-rar-plates { display: flex; gap: 1px; height: 26px; }
       #pti-bar .pti-rar-btn {
-        position: relative;
-        display: inline-flex; align-items: center; justify-content: center;
-        height: 22px; min-width: 26px; padding: 0 7px;
-        border: 1px solid transparent; border-radius: 3px;
-        font-size: 11px; font-weight: 700; font-family: inherit;
-        letter-spacing: .5px; line-height: 1; cursor: pointer;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, .85);
-        transition: background .12s, border-color .12s, color .12s,
-                    box-shadow .12s, transform .12s;
+        --fade: linear-gradient(90deg, transparent, #000 5px, #000 calc(100% - 5px), transparent);
+        --ease: cubic-bezier(.3, 0, .2, 1);
+        position: relative; overflow: hidden;
+        flex: 1 0 28px; min-width: 0; height: 26px;
+        padding: 0; border: 0; background: none;
+        color: rgba(var(--rarity), .9);
+        font: 700 12px/1 var(--font-titles, Georgia, serif);
+        white-space: nowrap; cursor: pointer; text-shadow: 0 1px 2px #000;
+        transition: flex-basis .24s var(--ease), color .24s;
       }
-      #pti-bar .pti-rar-btn:hover { filter: brightness(1.3); transform: translateY(-1px); }
-      #pti-bar .pti-rar-btn:active { transform: translateY(0); }
+      #pti-bar .pti-rar-btn::before {
+        content: ''; position: absolute; inset: 0; pointer-events: none;
+        border: solid rgba(var(--rarity), .7); border-width: 1px 0;
+        background: rgba(var(--rarity), .2);
+        -webkit-mask-image: var(--fade); mask-image: var(--fade);
+        transition: background .24s, border-color .24s;
+      }
+      #pti-bar .pti-rar-btn:hover::before { background: rgba(var(--rarity), .38); }
+      /* Letter and name lie on top of each other and cross-fade; whichever
+         comes in waits until the other one is gone. */
+      #pti-bar .pti-rar-btn > span {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        transition: opacity .12s .1s;
+      }
+      #pti-bar .pti-rar-name { font-size: 11px; line-height: 12px; }
+      #pti-bar .pti-rar-btn:not(.is-active) .pti-rar-name,
+      #pti-bar .pti-rar-btn.is-active .pti-rar-letter {
+        opacity: 0; transition: opacity .08s;
+      }
+      #pti-bar .pti-rar-btn.is-active {
+        flex-basis: var(--open-width);
+        color: #fff; text-shadow: 0 0 6px rgb(var(--rarity)), 0 1px 2px #000, 0 0 2px #000;
+      }
+      #pti-bar .pti-rar-btn.is-active::before {
+        background: rgba(var(--rarity), .6); border-color: rgb(var(--rarity));
+      }
       /* A drawn bar rather than text-decoration: at this size line-through
-         renders as a hairline and is easy to miss. currentColor keeps it in
-         step with the button's own idle/picked colour. */
-      #pti-bar .pti-rar-btn.is-struck::after {
-        content: ''; position: absolute; left: 12%; right: 12%; top: 50%;
-        height: 2.5px; margin-top: -1.25px; border-radius: 2px;
-        background: currentColor;
-        box-shadow: 0 0 0 1px rgba(0, 0, 0, .7);
-        pointer-events: none;
+         renders as a hairline and is easy to miss. Part of the letter, so it
+         fades along with it. */
+      #pti-bar .is-struck .pti-rar-letter::after {
+        content: ''; position: absolute; left: 50%; top: 50%;
+        width: 20px; height: 2px; margin: -1px 0 0 -10px;
+        background: #e8352a; box-shadow: 0 0 0 1px #000;
+        transform: rotate(-35deg);
       }
-      #pti-bar .pti-rar-sep {
-        flex: 0 0 auto; width: 1px; height: 15px; margin: 0 3px;
-        background: #3b3428;
+      @media (prefers-reduced-motion: reduce) {
+        #pti-bar .pti-rar-btn, #pti-bar .pti-rar-btn::before,
+        #pti-bar .pti-rar-btn > span { transition: none !important; }
       }
       #pti-bar .pti-rar-clear {
-        min-width: 22px; padding: 0 5px; font-size: 13px;
-        background: linear-gradient(180deg, rgba(150, 40, 32, .3), rgba(150, 40, 32, .1));
-        border-color: rgba(217, 80, 63, .35);
-        color: #d9503f;
+        width: 20px; height: 26px; margin-left: 2px; padding: 0;
+        border: 0; background: none; color: #e0523f;
+        font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer;
       }
-      #pti-bar .pti-rar-clear:hover {
-        background: #c0392b; border-color: #e0705f; color: #fff; filter: none;
-      }
+      #pti-bar .pti-rar-clear:hover { color: #ff8a78; }
       #pti-bar .power-control-btn { border-radius: ${RADIUS}; }
       #pti-bar .power-control-btn:hover { background: rgba(255,255,255,.06); }
       #pti-bar .power-control-mirror:hover { filter: brightness(1.15); }
@@ -506,9 +544,25 @@
     return null;
   }
 
+  // While closed, the label holds the value: the option list may be missing
+  // from the DOM then, or still show the old selection while it fades out.
+  // While open the label is gone, and the search text can filter the selected
+  // entry out of the list; the last known value still holds in that case.
+  const lastSelected = new WeakMap();
+
   const readSelected = (multiselect) => {
-    const selected = multiselect.querySelector('.multiselect__option--selected');
-    return selected ? selected.textContent.trim() : 'Any';
+    const textOf = (selector) => {
+      const element = multiselect.querySelector(selector);
+      return element ? element.textContent.trim() : '';
+    };
+    const option = '.multiselect__option--selected';
+
+    if (multiselect.classList.contains('multiselect--active')) {
+      return textOf(option) || lastSelected.get(multiselect) || 'Any';
+    }
+    const value = textOf('.multiselect__single') || textOf(option) || 'Any';
+    lastSelected.set(multiselect, value);
+    return value;
   };
 
   // A filter group is active when its header toggle is not marked "off".
@@ -631,7 +685,8 @@
   // click the exact match directly — Enter would take the highlighted entry,
   // which is wrong whenever one option is a prefix of another
   // ("Chaos Orb" vs "Chaos Orb Equivalent").
-  function selectOption(multiselect, optionText) {
+  // `onDone` runs once the field is released, whether or not that worked.
+  function selectOption(multiselect, optionText, onDone) {
     const input = multiselect.querySelector('.multiselect__input');
     const scrollY = window.scrollY;
     const delay = SLOW_SELECT ? STEP_MS : SELECT_STEP_MS;
@@ -646,10 +701,19 @@
     input.value = optionText;
     input.dispatchEvent(new Event('input', { bubbles: true }));
 
-    setTimeout(() => {
-      const wanted = optionText.trim().toLowerCase();
+    const wanted = optionText.trim().toLowerCase();
+    let tries = 0;
+
+    const pick = () => {
       const optionEl = [...multiselect.querySelectorAll('.multiselect__option')]
         .find(el => el.textContent.trim().toLowerCase() === wanted);
+
+      // Focusing is what makes the widget render its list, which can take
+      // more than one step.
+      if (!optionEl && ++tries < SELECT_TRIES) {
+        setTimeout(pick, delay);
+        return;
+      }
 
       if (!optionEl) {
         console.warn('[PTI/select] exact option not in list:',
@@ -657,6 +721,7 @@
         input.value = '';
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.blur();
+        if (onDone) onDone();
         return;
       }
 
@@ -672,8 +737,11 @@
         log('result:', result, result === optionText ? '- OK' : '- MISMATCH');
         input.blur();
         if (!SLOW_SELECT) window.scrollTo(0, scrollY);
+        if (onDone) onDone();
       }, delay);
-    }, delay);
+    };
+
+    setTimeout(pick, delay);
   }
 
   // Vue overrides the value setter, so reach for the native one.
@@ -691,27 +759,6 @@
     [...multiselect.querySelectorAll('.multiselect__option')]
       .map(option => option.textContent.trim())
       .filter(text => text && !/no elements found/i.test(text));
-
-  // Resolves `wanted` (lower case) to the option's exact original spelling.
-  // vue-multiselect renders its options lazily, so focusing the input first
-  // forces the list into the DOM when the plain lookup comes up empty.
-  function findOptionText(multiselect, wanted) {
-    let texts = optionTexts(multiselect);
-    let match = texts.find(text => text.toLowerCase() === wanted);
-    if (match) return match;
-
-    const input = multiselect.querySelector('.multiselect__input');
-    if (input) {
-      input.focus({ preventScroll: true });
-      texts = optionTexts(multiselect);
-      match = texts.find(text => text.toLowerCase() === wanted);
-      input.blur();
-    }
-    if (!match) {
-      console.warn('[PTI] option not found:', wanted, '- available:', texts);
-    }
-    return match || null;
-  }
 
   // --- Icons ---------------------------------------------------------------
 
@@ -747,7 +794,9 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     const box = document.createElement('span');
     box.style.cssText =
       `position:relative;display:inline-flex;width:${size}px;height:${size}px;` +
-      'flex:0 0 auto;';
+      'flex:0 0 auto;border-radius:5px;' +
+      'transition:background .12s, box-shadow .12s;';
+    const tint = glow.replace(/[\d.]+\)$/, '.28)');
 
     const image = document.createElement('img');
     image.style.cssText =
@@ -792,6 +841,10 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     box.setState = (state) => {
       const look = ICON_STATE_LOOK[state] || ICON_STATE_LOOK.Any;
       banned = !!look.banned;
+      box.style.background = look.glow ? tint : '';
+      box.style.boxShadow = look.glow
+        ? `0 0 0 1px ${glow}, 0 0 7px ${glow}`
+        : '';
 
       if (imageFailed) {
         box.innerHTML = placeholderSvg(banned, size, label);
@@ -814,7 +867,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
   // --- Mirrored widgets ----------------------------------------------------
 
   // A toggle owns one of the site's filters in the simple case, but it may
-  // own several: PoE1 keeps Corrupted and Twice Corrupted in separate
+  // own several: the site keeps Corrupted and Twice Corrupted in separate
   // fields, while the bar presents them as one button cycling through four
   // states. Normalise both spellings into a list of titles plus states that
   // say what every owned field has to read.
@@ -840,8 +893,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         return;
       }
       const index = next++;
-      selectOption(multiselects[index], values[index]);
-      setTimeout(step, selectSettleMs());
+      selectOption(multiselects[index], values[index], step);
     };
     step();
   }
@@ -1129,34 +1181,13 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     });
   }
 
-  // Tinted at low alpha when idle, lit up when picked. The gradient plus the
-  // inner top highlight give the chips some depth; the picked one gets a
-  // halo in its own item colour, echoing the toggle icons' glow.
-  function setRarityLook(button, rgb, active) {
-    button.classList.toggle('is-active', active);
-    if (active) {
-      button.style.background =
-        `linear-gradient(180deg, rgba(${rgb}, .45), rgba(${rgb}, .18))`;
-      button.style.borderColor = `rgba(${rgb}, .9)`;
-      button.style.color = `rgb(${rgb})`;
-      button.style.boxShadow =
-        `0 0 7px rgba(${rgb}, .45), inset 0 1px 0 rgba(255, 255, 255, .18)`;
-      return;
-    }
-    button.style.background =
-      `linear-gradient(180deg, rgba(${rgb}, .16), rgba(${rgb}, .05))`;
-    button.style.borderColor = `rgba(${rgb}, .28)`;
-    button.style.color = `rgba(${rgb}, .72)`;
-    button.style.boxShadow = 'inset 0 1px 0 rgba(255, 255, 255, .06)';
-  }
-
   // Item Rarity as a strip of tinted letter buttons instead of a combobox,
   // closed off by the same × the other filters use for clearing.
   function addRarityMirror(slot, config) {
     const { label, filterTitle } = config;
 
     const box = document.createElement('span');
-    box.className = 'pti-cur';
+    box.className = 'pti-rar';
     slot.appendChild(box);
 
     waitForMultiselectFilter(filterTitle, (filter) => {
@@ -1167,10 +1198,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
       // going back to "Any", whether that comes from the × or from clicking
       // the picked chip again.
       function choose(optionText) {
-        const match = findOptionText(multiselect, optionText.toLowerCase());
-        if (!match) return;
-        selectOption(multiselect, match);
-        setTimeout(syncRarity, 150);
+        selectOption(multiselect, optionText, syncRarity);
         setTimeout(syncRarity, 500);
       }
 
@@ -1180,19 +1208,29 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
       function syncRarity() {
         const current = readSelected(multiselect).trim().toLowerCase();
         buttons.forEach(({ element, rarity }) => {
-          setRarityLook(element, rarity.rgb, current === rarity.option.toLowerCase());
+          element.classList.toggle('is-active', current === rarity.option.toLowerCase());
         });
         box.title = `${label}: ${readSelected(multiselect)}`;
         syncClear();
       }
 
+      const plates = document.createElement('span');
+      plates.className = 'pti-rar-plates';
+      box.appendChild(plates);
+
       const buttons = RARITIES.map((rarity) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = rarity.struck ? 'pti-rar-btn is-struck' : 'pti-rar-btn';
-        button.textContent = rarity.label;
+        const letter = document.createElement('span');
+        letter.className = 'pti-rar-letter';
+        letter.textContent = rarity.label;
+        const name = document.createElement('span');
+        name.className = 'pti-rar-name';
+        name.textContent = rarity.option.replace(/^Any /, '');
+        button.append(letter, name);
         button.title = rarity.option;
-        setRarityLook(button, rarity.rgb, false);
+        button.style.setProperty('--rarity', rarity.rgb);
 
         // Clicking the picked chip again releases it, on top of the × below.
         button.addEventListener('click', () => {
@@ -1200,19 +1238,29 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         });
 
         lockElement(button);
-        box.appendChild(button);
-        return { element: button, rarity };
+        plates.appendChild(button);
+        return { element: button, name, rarity };
       });
 
-      const separator = document.createElement('span');
-      separator.className = 'pti-rar-sep';
-      box.appendChild(separator);
+      // Reserves room for the longest name. Repeated once the site's title
+      // font has loaded, since that changes the text widths.
+      function measurePlates() {
+        const widths = buttons.map(({ element, name }) => {
+          const width = name.offsetWidth + 20;
+          element.style.setProperty('--open-width', `${width}px`);
+          return width;
+        });
+        const idle = (buttons.length - 1) * (28 + 1);
+        plates.style.width = `${idle + Math.max(...widths)}px`;
+      }
+      measurePlates();
+      if (document.fonts) document.fonts.ready.then(measurePlates);
 
       // Same semantics as the range filters' × : greyed out when there is
       // nothing to clear, and while a live search holds the filters.
       const clearButton = document.createElement('button');
       clearButton.type = 'button';
-      clearButton.className = 'pti-rar-btn pti-rar-clear';
+      clearButton.className = 'pti-rar-clear';
       clearButton.textContent = '×';
       clearButton.addEventListener('click', () => choose('Any'));
       box.appendChild(clearButton);
@@ -1277,10 +1325,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         }
 
         button.addEventListener('click', () => {
-          const match = findOptionText(multiselect, currency.option.toLowerCase());
-          if (!match) return;
-          selectOption(multiselect, match);
-          setTimeout(syncCurrency, 150);
+          selectOption(multiselect, currency.option, syncCurrency);
           setTimeout(syncCurrency, 500);
         });
 
