@@ -503,21 +503,25 @@
     return null;
   }
 
-  // The widget may keep its option list in the DOM permanently or render it
-  // only while open. When closed without a list, the value is in the label.
-  // An open list can be narrowed down by the search text so that the selected
-  // entry is missing; the last known value still holds then.
+  // While closed, the label holds the value: the option list may be missing
+  // from the DOM then, or still show the old selection while it fades out.
+  // While open the label is gone, and the search text can filter the selected
+  // entry out of the list; the last known value still holds in that case.
   const lastSelected = new WeakMap();
 
   const readSelected = (multiselect) => {
-    const shown = multiselect.querySelector('.multiselect__option--selected') ||
-      multiselect.querySelector('.multiselect__single');
-    const text = shown ? shown.textContent.trim() : '';
-    if (!text && multiselect.classList.contains('multiselect--active')) {
-      return lastSelected.get(multiselect) || 'Any';
+    const textOf = (selector) => {
+      const element = multiselect.querySelector(selector);
+      return element ? element.textContent.trim() : '';
+    };
+    const option = '.multiselect__option--selected';
+
+    if (multiselect.classList.contains('multiselect--active')) {
+      return textOf(option) || lastSelected.get(multiselect) || 'Any';
     }
-    lastSelected.set(multiselect, text || 'Any');
-    return text || 'Any';
+    const value = textOf('.multiselect__single') || textOf(option) || 'Any';
+    lastSelected.set(multiselect, value);
+    return value;
   };
 
   // A filter group is active when its header toggle is not marked "off".
