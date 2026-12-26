@@ -7,6 +7,7 @@
 // @copyright    2026 Hopfenbluetentee, https://github.com/Hopfenbluetentee/poe-trade-improve
 // @match        https://www.pathofexile.com/trade/search/*
 // @match        https://www.pathofexile.com/trade2/search/*
+// @match        https://pathofexile2.com/*
 // @grant        none
 // @run-at       document-idle
 // @updateURL    https://github.com/Hopfenbluetentee/poe-trade-improve/raw/refs/heads/main/poe-trade-improve.meta.js
@@ -187,7 +188,11 @@
   // The site states which game it is serving, so there is nothing to guess:
   // tradeOpts.basePath is /trade for PoE1 and /trade2 for PoE2. The path is
   // only a fallback for the case where that object is not there yet.
-  const IS_POE2 = /\/trade2(\/|$)/.test(
+  // pathofexile2.com serves PoE2 only, under plain /trade and without that
+  // object. It is also a single-page app that opens the trade search without
+  // a page load, which is why the script is matched on the whole domain.
+  const IS_POE2_SITE = location.hostname === 'pathofexile2.com';
+  const IS_POE2 = IS_POE2_SITE || /\/trade2(\/|$)/.test(
     (window.tradeOpts && window.tradeOpts.basePath) || location.pathname);
   const GAME_CONFIG = IS_POE2 ? GAME_CONFIGS.poe2 : GAME_CONFIGS.poe1;
 
@@ -1747,7 +1752,10 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
   const applyTabState = () => {
     const active = isSearchTabActive();
     if (DEBUG) console.log('[PTI/tab] applyTabState fired: active =', active, '| wasActive =', wasActive);
-    if (active === wasActive) return;
+    // Leaving the trade page and coming back between two polls looks like no
+    // change at all, but takes the bar down with the old page.
+    const lostBar = active && activeUI && !activeUI.bar.isConnected;
+    if (active === wasActive && !lostBar) return;
     wasActive = active;
 
     if (!active) {
@@ -1770,9 +1778,16 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     });
   };
 
-  ensureMirrorUI(() => {
+  const watchTabs = () => {
     // Delayed so mirrored buttons can read their originals while still visible
     setTimeout(applyTabState, 1200);
+
+    // The tab list goes away with the trade page here, so an observer bound
+    // to it would miss the way back.
+    if (IS_POE2_SITE) {
+      setInterval(applyTabState, 500);
+      return;
+    }
 
     // Deliberately not registered as a disposer: this watcher is what
     // triggers a rebuild, so it has to outlive every teardown.
@@ -1786,5 +1801,20 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
       console.warn('[PTI] tab list not found, polling instead');
       setInterval(applyTabState, 500);
     }
-  });
+  };
+
+  if (IS_POE2_SITE) {
+    // The visitor may be anywhere on the site, and may open the trade search
+    // much later or not at all. Looking for the search tab first also keeps
+    // us off unrelated elements that happen to be called .controls.
+    const timer = setInterval(() => {
+      if (!isSearchTabActive()) return;
+      ensureMirrorUI(() => {
+        clearInterval(timer);
+        watchTabs();
+      });
+    }, 500);
+  } else {
+    ensureMirrorUI(watchTabs);
+  }
 })();

@@ -3,10 +3,10 @@
 A small Tampermonkey script to improve the trade website experience of Path of Exile.
 
 It adds a compact bar above the search filters on
-`https://www.pathofexile.com/trade/search/*` (PoE1) and
-`https://www.pathofexile.com/trade2/search/*` (PoE2), mirroring the filters you
-reach for most often so you do not have to scroll through the filter panel for
-them.
+`https://www.pathofexile.com/trade/search/*` (PoE1),
+`https://www.pathofexile.com/trade2/search/*` (PoE2) and
+`https://pathofexile2.com/trade/search/*` (PoE2), mirroring the filters you reach
+for most often so you do not have to scroll through the filter panel for them.
 
 ![The bar sitting above some PoE2 trade results: item state toggles, rarity plates
 with Rare picked, item level and quality ranges, buyout price with currency
