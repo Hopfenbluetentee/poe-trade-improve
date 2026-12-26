@@ -208,10 +208,11 @@
   };
 
   // `banned` draws the crossed-out overlay, `glow` adds the halo in the
-  // toggle's own colour, and `badge` is laid over the artwork - that is how
+  // toggle's own colour plus a tinted frame, since brightness alone does not
+  // tell on from off, and `badge` is laid over the artwork - that is how
   // "corrupted" and "corrupted twice" stay apart at a glance.
   const ICON_STATE_LOOK = {
-    Any: { filter: 'grayscale(0.8) brightness(1.7)', opacity: '1' },
+    Any: { filter: 'grayscale(1) brightness(2)', opacity: '0.85' },
     Yes: { filter: 'brightness(1.3)', opacity: '1', glow: true },
     No:  { filter: 'brightness(1.05) saturate(0.85)', opacity: '1', banned: true },
     'Twice Corrupted': {
@@ -767,7 +768,9 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     const box = document.createElement('span');
     box.style.cssText =
       `position:relative;display:inline-flex;width:${size}px;height:${size}px;` +
-      'flex:0 0 auto;';
+      'flex:0 0 auto;border-radius:5px;' +
+      'transition:background .12s, box-shadow .12s;';
+    const tint = glow.replace(/[\d.]+\)$/, '.28)');
 
     const image = document.createElement('img');
     image.style.cssText =
@@ -812,6 +815,10 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     box.setState = (state) => {
       const look = ICON_STATE_LOOK[state] || ICON_STATE_LOOK.Any;
       banned = !!look.banned;
+      box.style.background = look.glow ? tint : '';
+      box.style.boxShadow = look.glow
+        ? `0 0 0 1px ${glow}, 0 0 7px ${glow}`
+        : '';
 
       if (imageFailed) {
         box.innerHTML = placeholderSvg(banned, size, label);
