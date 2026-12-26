@@ -80,6 +80,11 @@ A pull request that changes the script also gets a comment with pictures of the 
 before and after, an install link for exactly that version, and what to check on the
 live site. `node tools/preview.js <before> <after> <folder>` creates the same locally.
 
+Merging a change to the script into `main` releases it: a workflow raises the version,
+tests it once more and publishes it on the releases page. So leave `@version` alone in
+a pull request, unless it should jump to a particular number. To undo a release, revert
+the change; that becomes a new version.
+
 ## License
 
 [MIT](LICENSE)
