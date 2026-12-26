@@ -8,9 +8,10 @@ It adds a compact bar above the search filters on
 reach for most often so you do not have to scroll through the filter panel for
 them.
 
-![The bar sitting above the trade results: rarity chips, item level, gem level,
-quality, strands and intangibility ranges, buyout price with currency shortcuts,
-and mirrored Live Search, Clear, Show Filters and Search buttons.](documentation/showcase_search_improve.png)
+![The bar sitting above the PoE2 trade results: item state toggles, rarity plates
+with Rare picked, item level and quality ranges, buyout price with currency
+shortcuts, and mirrored Live Search, Clear, Show Filters and Search
+buttons.](documentation/showcase_search_improve.png)
 
 ## Installation
 
