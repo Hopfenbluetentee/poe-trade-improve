@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PoE Trade Improve
 // @namespace    poe-trade-improve
-// @version      5.7
+// @version      5.8
 // @description  Compact mirror bar for the PoE trade search filters
 // @license      MIT
 // @copyright    2026 Hopfenbluetentee, https://github.com/Hopfenbluetentee/poe-trade-improve
@@ -25,12 +25,7 @@
   const STEP_MS = 1500;        // pause between steps when SLOW_SELECT is on
   const SELECT_STEP_MS = 30;   // selectOption's own pause between its steps
 
-  // How long one selectOption takes end to end: it waits once before
-  // clicking the option and once more before releasing the field. A toggle
-  // that writes several fields has to let that finish before touching the
-  // next one, so derive the gap instead of keeping a second number in step
-  // by hand.
-  const selectSettleMs = () => (SLOW_SELECT ? STEP_MS : SELECT_STEP_MS) * 2 + 10;
+  const SELECT_TRIES = 15;     // steps to wait for an option to be rendered
 
   // Viewport widths at which the bar gives something up, cheapest first:
   // long captions shrink to abbreviations, then the single line breaks up.
@@ -508,9 +503,21 @@
     return null;
   }
 
+  // The widget may keep its option list in the DOM permanently or render it
+  // only while open. When closed without a list, the value is in the label.
+  // An open list can be narrowed down by the search text so that the selected
+  // entry is missing; the last known value still holds then.
+  const lastSelected = new WeakMap();
+
   const readSelected = (multiselect) => {
-    const selected = multiselect.querySelector('.multiselect__option--selected');
-    return selected ? selected.textContent.trim() : 'Any';
+    const shown = multiselect.querySelector('.multiselect__option--selected') ||
+      multiselect.querySelector('.multiselect__single');
+    const text = shown ? shown.textContent.trim() : '';
+    if (!text && multiselect.classList.contains('multiselect--active')) {
+      return lastSelected.get(multiselect) || 'Any';
+    }
+    lastSelected.set(multiselect, text || 'Any');
+    return text || 'Any';
   };
 
   // A filter group is active when its header toggle is not marked "off".
@@ -633,7 +640,8 @@
   // click the exact match directly — Enter would take the highlighted entry,
   // which is wrong whenever one option is a prefix of another
   // ("Chaos Orb" vs "Chaos Orb Equivalent").
-  function selectOption(multiselect, optionText) {
+  // `onDone` runs once the field is released, whether or not that worked.
+  function selectOption(multiselect, optionText, onDone) {
     const input = multiselect.querySelector('.multiselect__input');
     const scrollY = window.scrollY;
     const delay = SLOW_SELECT ? STEP_MS : SELECT_STEP_MS;
@@ -648,10 +656,19 @@
     input.value = optionText;
     input.dispatchEvent(new Event('input', { bubbles: true }));
 
-    setTimeout(() => {
-      const wanted = optionText.trim().toLowerCase();
+    const wanted = optionText.trim().toLowerCase();
+    let tries = 0;
+
+    const pick = () => {
       const optionEl = [...multiselect.querySelectorAll('.multiselect__option')]
         .find(el => el.textContent.trim().toLowerCase() === wanted);
+
+      // Focusing is what makes the widget render its list, which can take
+      // more than one step.
+      if (!optionEl && ++tries < SELECT_TRIES) {
+        setTimeout(pick, delay);
+        return;
+      }
 
       if (!optionEl) {
         console.warn('[PTI/select] exact option not in list:',
@@ -659,6 +676,7 @@
         input.value = '';
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.blur();
+        if (onDone) onDone();
         return;
       }
 
@@ -674,8 +692,11 @@
         log('result:', result, result === optionText ? '- OK' : '- MISMATCH');
         input.blur();
         if (!SLOW_SELECT) window.scrollTo(0, scrollY);
+        if (onDone) onDone();
       }, delay);
-    }, delay);
+    };
+
+    setTimeout(pick, delay);
   }
 
   // Vue overrides the value setter, so reach for the native one.
@@ -693,27 +714,6 @@
     [...multiselect.querySelectorAll('.multiselect__option')]
       .map(option => option.textContent.trim())
       .filter(text => text && !/no elements found/i.test(text));
-
-  // Resolves `wanted` (lower case) to the option's exact original spelling.
-  // vue-multiselect renders its options lazily, so focusing the input first
-  // forces the list into the DOM when the plain lookup comes up empty.
-  function findOptionText(multiselect, wanted) {
-    let texts = optionTexts(multiselect);
-    let match = texts.find(text => text.toLowerCase() === wanted);
-    if (match) return match;
-
-    const input = multiselect.querySelector('.multiselect__input');
-    if (input) {
-      input.focus({ preventScroll: true });
-      texts = optionTexts(multiselect);
-      match = texts.find(text => text.toLowerCase() === wanted);
-      input.blur();
-    }
-    if (!match) {
-      console.warn('[PTI] option not found:', wanted, '- available:', texts);
-    }
-    return match || null;
-  }
 
   // --- Icons ---------------------------------------------------------------
 
@@ -842,8 +842,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         return;
       }
       const index = next++;
-      selectOption(multiselects[index], values[index]);
-      setTimeout(step, selectSettleMs());
+      selectOption(multiselects[index], values[index], step);
     };
     step();
   }
@@ -1169,10 +1168,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
       // going back to "Any", whether that comes from the × or from clicking
       // the picked chip again.
       function choose(optionText) {
-        const match = findOptionText(multiselect, optionText.toLowerCase());
-        if (!match) return;
-        selectOption(multiselect, match);
-        setTimeout(syncRarity, 150);
+        selectOption(multiselect, optionText, syncRarity);
         setTimeout(syncRarity, 500);
       }
 
@@ -1279,10 +1275,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         }
 
         button.addEventListener('click', () => {
-          const match = findOptionText(multiselect, currency.option.toLowerCase());
-          if (!match) return;
-          selectOption(multiselect, match);
-          setTimeout(syncCurrency, 150);
+          selectOption(multiselect, currency.option, syncCurrency);
           setTimeout(syncCurrency, 500);
         });
 
