@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { SCRIPT, SITES } = require('./site');
+const { CLASS_NAMES, artworkOf } = require('../tools/watch');
 
 const read = (file) => fs.readFileSync(file, 'utf8');
 const headerOf = (text) =>
@@ -46,3 +47,14 @@ for (const [name, site] of Object.entries(SITES)) {
     expect(matches.some((pattern) => pattern.test(site.url))).toBe(true);
   });
 }
+
+test('the daily check looks for what the script really uses', () => {
+  for (const name of Object.keys(CLASS_NAMES)) {
+    expect(script).toMatch(new RegExp(`(?<![\\w-])${name}(?![\\w-])`));
+  }
+  // Both kinds of icon addresses and the theme
+  const urls = [...artworkOf(script).keys()];
+  for (const part of ['/image/Art/2DItems/', '/gen/image/', '/protected/image/']) {
+    expect(urls.some((url) => url.includes(part))).toBe(true);
+  }
+});

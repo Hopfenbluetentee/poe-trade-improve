@@ -85,6 +85,10 @@ tests it once more and publishes it on the releases page. So leave `@version` al
 a pull request, unless it should jump to a particular number. To undo a release, revert
 the change; that becomes a new version.
 
+Once a day, `tools/watch.js` checks that the site still has the images and class names
+the script relies on, and opens an issue if something is gone. It cannot see whether
+the site behaves differently.
+
 ## License
 
 [MIT](LICENSE)
