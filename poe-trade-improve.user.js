@@ -145,11 +145,15 @@
         // PoE2 artwork is served from /gen/image/ under a server-signed
         // URL: the base64 segment carries the art path and realm, and the
         // segment after it is a signature that cannot be computed here. So
-        // these two name the image outright rather than a 2DItems/ path -
-        // Vaal Cultivation Orb and Ancient Ribs respectively.
+        // these three name the image outright rather than a 2DItems/ path -
+        // Vaal Cultivation Orb, Omen of Sanctification and Ancient Ribs
+        // respectively.
         { label: 'Cultivated Vaal Unique', filterTitle: 'Cultivated Vaal Unique',
           path: 'https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvSW5jdXJzaW9uQ3JhZnRpbmdPcmJzL0luY3Vyc2lvbkhpc3RvcmljVmFhbE9yYiIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/07d4d75931/IncursionHistoricVaalOrb.png',
           states: ['Any', 'No', 'Yes'], glow: 'rgba(224,60,40,.9)' },
+        { label: 'Sanctified', filterTitle: 'Sanctified',
+          path: 'https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvT21lbnMvT21lbk9uRGl2aW5lU2FuY3RpZnkiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/895416b2b9/OmenOnDivineSanctify.png',
+          states: ['Any', 'No', 'Yes'], glow: 'rgba(255,215,120,.9)' },
         { label: 'Desecrated', filterTitle: 'Desecrated',
           path: 'https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQWJ5c3MvQW5jaWVudFJpYnMiLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/addabb8b66/AncientRibs.png',
           states: ['Any', 'No', 'Yes'], glow: 'rgba(150,110,190,.9)' },
