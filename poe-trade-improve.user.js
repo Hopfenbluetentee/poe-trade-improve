@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         PoE Trade Improve
 // @namespace    poe-trade-improve
-// @version      5.7
+// @version      5.8
 // @description  Compact mirror bar for the PoE trade search filters
 // @license      MIT
 // @copyright    2026 Hopfenbluetentee, https://github.com/Hopfenbluetentee/poe-trade-improve
 // @match        https://www.pathofexile.com/trade/search/*
 // @match        https://www.pathofexile.com/trade2/search/*
+// @match        https://pathofexile2.com/*
 // @grant        none
 // @run-at       document-idle
 // @updateURL    https://github.com/Hopfenbluetentee/poe-trade-improve/raw/refs/heads/main/poe-trade-improve.meta.js
@@ -187,7 +188,11 @@
   // The site states which game it is serving, so there is nothing to guess:
   // tradeOpts.basePath is /trade for PoE1 and /trade2 for PoE2. The path is
   // only a fallback for the case where that object is not there yet.
-  const IS_POE2 = /\/trade2(\/|$)/.test(
+  // pathofexile2.com serves PoE2 only, under plain /trade and without that
+  // object. It is also a single-page app that opens the trade search without
+  // a page load, which is why the script is matched on the whole domain.
+  const IS_POE2_SITE = location.hostname === 'pathofexile2.com';
+  const IS_POE2 = IS_POE2_SITE || /\/trade2(\/|$)/.test(
     (window.tradeOpts && window.tradeOpts.basePath) || location.pathname);
   const GAME_CONFIG = IS_POE2 ? GAME_CONFIGS.poe2 : GAME_CONFIGS.poe1;
 
@@ -225,6 +230,153 @@
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" ' +
     'stroke="currentColor" stroke-width="2.5" stroke-linecap="round">' +
     '<circle cx="10" cy="10" r="6"/><line x1="15" y1="15" x2="20" y2="20"/></svg>';
+
+  // Artwork pathofexile2.com uses for its own buttons and inputs. The URLs are
+  // signed, so they are taken over as they are. Every rule below that draws
+  // one also sets a plain border and background, which show if it is gone.
+  const POE2_ART_BASE = 'https://web.poecdn.com/protected/image/poe2/common/';
+  const POE2_ART = {
+    button: 'buttons/general-button.webp?v=1728427760173&key=uOntD5oyv5_p_vXe98N-bg',
+    buttonHover: 'buttons/general-button-hover.webp?v=1728427760173&key=AGyUQpD93AQmDYpWcpza_A',
+    buttonPressed: 'buttons/general-button-active.webp?v=1728427760173&key=iZagMxBtZ4nvtmtPFJ-3WA',
+    primary: 'buttons/ornate-button.webp?v=1728427760173&key=baISc0RkXmdR2NiZ8TRJag',
+    primaryHover: 'buttons/ornate-button-hover.webp?v=1728427760173&key=uFBbgIiFlMBTf_edSg0iaQ',
+    primaryPressed: 'buttons/ornate-button-active.webp?v=1728427760173&key=4eXT_dEejPOg9GnU27-fEw',
+    field: 'input-bg.webp?v=1752465845364&key=Uyz7xRJcTWJy4EJfOPEJsA',
+    fieldFocus: 'input-bg-focus.webp?v=1752465845364&key=qIEXTH6IRwtX_YkYGH4lgQ',
+    socket: 'item-thumb-bg.webp?v=1743570049348&key=y9ZodtxZleCXQcVG_LjdWA',
+    divider: 'title-line.webp?v=1731928027079&key=JXUDtLb_vxO8AKPgYSGLjg'
+  };
+  const poe2Art = (name) => `url("${POE2_ART_BASE}${POE2_ART[name]}")`;
+
+  // Laid over the base style on pathofexile2.com only. The mirrored buttons
+  // carry their colours inline, hence the !important on theirs.
+  const POE2_THEME = `
+      #pti-bar.pti-poe2 {
+        --sand: #c3ac7f; --gold: #ffe08a; --gold-soft: #f1e4c2;
+        --caps: FontinSmallCaps, Verdana, Arial, sans-serif;
+        background: linear-gradient(180deg, rgba(30, 24, 14, .55), rgba(8, 7, 5, .25)) !important;
+        padding: 12px 14px !important; border-radius: 0 !important;
+      }
+      #pti-bar.pti-poe2 .pti-row + .pti-row {
+        position: relative; border-top: 0; margin-top: 10px; padding-top: 18px;
+      }
+      #pti-bar.pti-poe2 .pti-row + .pti-row::before,
+      #pti-bar.pti-poe2 .pti-row + .pti-row::after {
+        content: ''; position: absolute; left: 0; right: 0; top: 0;
+        pointer-events: none;
+      }
+      #pti-bar.pti-poe2 .pti-row + .pti-row::before {
+        top: 7px; height: 1px;
+        background: linear-gradient(90deg, transparent, #5d4c2c 20%, #5d4c2c 80%, transparent);
+      }
+      #pti-bar.pti-poe2 .pti-row + .pti-row::after {
+        top: -3px; height: 15px; background: ${poe2Art('divider')} no-repeat center top;
+      }
+
+      #pti-bar.pti-poe2 .pti-left, #pti-bar.pti-poe2 .pti-right { gap: 24px; margin: 0 8px; }
+      #pti-bar.pti-poe2 .power-control-mirror {
+        min-height: 28px; padding: 0 12px !important;
+        background: #1c1309 !important; border: 1px solid #6b5533 !important;
+        border-image: ${poe2Art('button')} 6 12 fill / 6px 12px / 4px 8px 5px !important;
+        color: var(--gold) !important; font: 400 15px/1 var(--caps) !important;
+        letter-spacing: normal !important; text-transform: none !important;
+        text-shadow: 0 1px 2px #000;
+      }
+      #pti-bar.pti-poe2 .power-control-mirror:hover {
+        filter: none; color: var(--gold-soft) !important;
+        border-image-source: ${poe2Art('buttonHover')} !important;
+      }
+      #pti-bar.pti-poe2 .power-control-mirror:active {
+        color: #6f604a !important;
+        border-image-source: ${poe2Art('buttonPressed')} !important;
+      }
+      #pti-bar.pti-poe2 .power-control-mirror.pti-primary {
+        min-width: 96px; margin: 0 6px 0 4px;
+        background: #7a3a08 !important;
+        border-image: ${poe2Art('primary')} 24 fill / 17px / 11px 12px 10px !important;
+        color: #fff !important; font-size: 17px !important;
+      }
+      #pti-bar.pti-poe2 .power-control-mirror.pti-primary:hover {
+        border-image-source: ${poe2Art('primaryHover')} !important;
+      }
+      #pti-bar.pti-poe2 .power-control-mirror.pti-primary:active {
+        color: #6f604a !important;
+        border-image-source: ${poe2Art('primaryPressed')} !important;
+      }
+      #pti-bar.pti-poe2 .power-control-mirror.is-running {
+        border-image-source: ${poe2Art('buttonHover')} !important;
+        color: #fff !important; box-shadow: 0 0 12px 3px rgba(214, 130, 40, .45);
+        text-shadow: 0 0 6px var(--gold), 0 1px 2px #000;
+      }
+
+      /* Toggles sit in item sockets */
+      #pti-bar.pti-poe2 .power-control-btn {
+        padding: 5px !important; border-radius: 0;
+        background: #0b0a08 !important; border: 1px solid #3d3323 !important;
+        border-image: ${poe2Art('socket')} 12 fill / 9px !important;
+        transition: filter .12s;
+      }
+      #pti-bar.pti-poe2 .power-control-btn:hover { filter: brightness(1.35); }
+      #pti-bar.pti-poe2 .power-control-btn > span { border-radius: 2px !important; }
+
+      /* Still waiting for its filter, or this league has none */
+      #pti-bar.pti-poe2 .pti-field:empty, #pti-bar.pti-poe2 .pti-cur:empty { display: none; }
+      #pti-bar.pti-poe2 .pti-field, #pti-bar.pti-poe2 .pti-cur,
+      #pti-bar.pti-poe2 .pti-rar {
+        height: 28px; margin: 0 4px; overflow: visible; border-radius: 0;
+        background: #0d0c09; border: 1px solid #3d3323;
+        border-image: ${poe2Art('field')} 8 14 fill / 8px 14px / 4px;
+      }
+      #pti-bar.pti-poe2 .pti-field:focus-within {
+        border-image-source: ${poe2Art('fieldFocus')};
+        box-shadow: 0 0 5px 3px rgba(70, 58, 32, .4);
+      }
+      #pti-bar.pti-poe2 .pti-field-label {
+        padding: 0 8px 0 11px; background: none; border-right-color: #3d3323;
+        color: var(--sand); font: 400 15px/1 var(--caps);
+        letter-spacing: normal; text-transform: none;
+      }
+      #pti-bar.pti-poe2 .pti-inputs input {
+        background: none; color: var(--gold-soft); font: 400 14px/1 var(--caps);
+      }
+      #pti-bar.pti-poe2 .pti-inputs input:first-child { border-right-color: #2c2519; }
+      #pti-bar.pti-poe2 .pti-inputs input::placeholder { color: #6d624b; }
+      #pti-bar.pti-poe2 .pti-inputs input:focus { background: rgba(195, 172, 127, .1); }
+      #pti-bar.pti-poe2 .pti-clear { width: 20px; margin-right: 7px; border-left: 0; background: none; }
+      #pti-bar.pti-poe2 .pti-clear:hover { background: none; color: #ff8a78; }
+
+      #pti-bar.pti-poe2 .pti-cur-btn {
+        height: 24px; border-radius: 0; color: #8a7d62; font: 400 15px/1 var(--caps);
+      }
+      #pti-bar.pti-poe2 .pti-cur-btn:hover { color: var(--gold-soft); }
+      #pti-bar.pti-poe2 .pti-cur-btn.is-active {
+        color: var(--gold); border-color: transparent; border-bottom-color: var(--gold);
+        background: radial-gradient(ellipse at 50% 110%, rgba(255, 200, 90, .38), transparent 70%);
+      }
+
+      /* Rarity shares the frame and the lit underline of the currencies; the
+         item colour is left to the lettering. */
+      #pti-bar.pti-poe2 .pti-rar { padding: 0 7px 0 8px; box-sizing: border-box; }
+      #pti-bar.pti-poe2 .pti-rar-plates, #pti-bar.pti-poe2 .pti-rar-btn { height: 24px; }
+      #pti-bar.pti-poe2 .pti-rar-btn { font-size: 13px; color: rgba(var(--rarity), .72); }
+      #pti-bar.pti-poe2 .pti-rar-btn:hover { color: rgb(var(--rarity)); }
+      #pti-bar.pti-poe2 .pti-rar-btn::before {
+        border-width: 0 0 1px; border-color: transparent; background: none;
+        -webkit-mask-image: none; mask-image: none;
+      }
+      #pti-bar.pti-poe2 .pti-rar-name { font-size: 12px; line-height: 13px; }
+      #pti-bar.pti-poe2 .pti-rar-btn.is-active {
+        color: rgb(var(--rarity)); text-shadow: 0 1px 2px #000;
+      }
+      #pti-bar.pti-poe2 .pti-rar-btn.is-active::before {
+        border-color: rgb(var(--rarity));
+        background: radial-gradient(ellipse at 50% 110%, rgba(var(--rarity), .34), transparent 70%);
+      }
+      #pti-bar.pti-poe2 .is-struck .pti-rar-letter::after {
+        width: 17px; margin-left: -8.5px; height: 1.5px; background: #c23a2c;
+      }
+      #pti-bar.pti-poe2 .pti-rar-clear { height: 24px; }`;
 
   (function injectStyle() {
     const style = document.createElement('style');
@@ -410,6 +562,7 @@
         #pti-bar .pti-rarity { order: 2; }
         #pti-bar .pti-price  { order: 3; }
       }
+      ${IS_POE2_SITE ? POE2_THEME : ''}
     `;
     (document.head || document.documentElement).appendChild(style);
   })();
@@ -1393,6 +1546,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'power-control-mirror';
+      if (spec === SITE_BUTTONS.search) button.classList.add('pti-primary');
       button.style.cssText =
         `cursor:pointer;border:1px solid ${baseBorder};` +
         `background:${baseBg};color:#e0d6c0;font-size:12px;` +
@@ -1414,6 +1568,13 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         if (icon) button.title = caption;
         else button.textContent = caption;
 
+        const addedClasses = original.className.replace(initialClasses, '').trim();
+        const childClasses = [...original.querySelectorAll('span')]
+          .map(span => span.className).join(' ');
+        const isActive = /active|running|live-active|stop/i.test(
+          `${addedClasses} ${childClasses}`) || /stop|deactivate/i.test(captionOf(original));
+        button.classList.toggle('is-running', isActive);
+
         if (useSkin) {
           // Re-read while the original is still on screen; it may change colour
           if (original.offsetParent !== null || original.getClientRects().length) {
@@ -1424,12 +1585,6 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         }
         // A pinned palette stays put; no active-state tinting.
         if (palette) return;
-
-        const addedClasses = original.className.replace(initialClasses, '').trim();
-        const childClasses = [...original.querySelectorAll('span')]
-          .map(span => span.className).join(' ');
-        const isActive = /active|running|live-active|stop/i.test(
-          `${addedClasses} ${childClasses}`) || /stop|deactivate/i.test(captionOf(original));
 
         button.style.background = isActive ? BUTTON_ACTIVE_BG : BUTTON_BG;
         button.style.borderColor = isActive ? BUTTON_ACTIVE_BORDER : BUTTON_BORDER;
@@ -1588,7 +1743,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
 
     const bar = document.createElement('div');
     bar.id = 'pti-bar';
-    bar.className = 'power-controls';
+    bar.className = IS_POE2_SITE ? 'power-controls pti-poe2' : 'power-controls';
     bar.style.cssText =
       'display:flex;flex-direction:column;align-items:stretch;' +
       'padding:8px 12px;margin:8px 0;' +
@@ -1747,7 +1902,10 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
   const applyTabState = () => {
     const active = isSearchTabActive();
     if (DEBUG) console.log('[PTI/tab] applyTabState fired: active =', active, '| wasActive =', wasActive);
-    if (active === wasActive) return;
+    // Leaving the trade page and coming back between two polls looks like no
+    // change at all, but takes the bar down with the old page.
+    const lostBar = active && activeUI && !activeUI.bar.isConnected;
+    if (active === wasActive && !lostBar) return;
     wasActive = active;
 
     if (!active) {
@@ -1770,9 +1928,16 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     });
   };
 
-  ensureMirrorUI(() => {
+  const watchTabs = () => {
     // Delayed so mirrored buttons can read their originals while still visible
     setTimeout(applyTabState, 1200);
+
+    // The tab list goes away with the trade page here, so an observer bound
+    // to it would miss the way back.
+    if (IS_POE2_SITE) {
+      setInterval(applyTabState, 500);
+      return;
+    }
 
     // Deliberately not registered as a disposer: this watcher is what
     // triggers a rebuild, so it has to outlive every teardown.
@@ -1786,5 +1951,20 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
       console.warn('[PTI] tab list not found, polling instead');
       setInterval(applyTabState, 500);
     }
-  });
+  };
+
+  if (IS_POE2_SITE) {
+    // The visitor may be anywhere on the site, and may open the trade search
+    // much later or not at all. Looking for the search tab first also keeps
+    // us off unrelated elements that happen to be called .controls.
+    const timer = setInterval(() => {
+      if (!isSearchTabActive()) return;
+      ensureMirrorUI(() => {
+        clearInterval(timer);
+        watchTabs();
+      });
+    }, 500);
+  } else {
+    ensureMirrorUI(watchTabs);
+  }
 })();
