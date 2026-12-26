@@ -60,6 +60,22 @@ own and offers them like any other extension update. To force a check, open the
 Tampermonkey dashboard, switch to **Installed userscripts** and use **Check for
 userscript updates**.
 
+## Development
+
+The script is a single file without a build step; Node.js is only needed for the
+tests:
+
+```sh
+npm install
+npx playwright install chromium
+npm test
+```
+
+They run the script in a real browser against a stand-in for the trade site, once
+each for PoE1, PoE2 and pathofexile2.com. The stand-in lives in `tests/site.js`. It
+cannot tell when the real site changes, so a quick look at the live site is still
+part of a release. Every pull request runs the tests automatically.
+
 ## License
 
 [MIT](LICENSE)

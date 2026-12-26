@@ -1,0 +1,14 @@
+{
+  "name": "poe-trade-improve",
+  "private": true,
+  "description": "Test setup only. The script itself has no dependencies and no build step.",
+  "license": "MIT",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "vue": "3.5.13",
+    "vue-multiselect": "3.5.0"
+  }
+}
