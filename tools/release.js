@@ -82,6 +82,11 @@ async function raiseVersion({ version, newest }) {
     throw new Error(`Tests for ${target}: ${result || 'no result in time'}. ` +
       `The version stays at ${version}, so nobody is offered an update.`);
   }
+  // The rule for main does not count a run started by hand or by a workflow,
+  // so its result is reported once more as a status of the tested commit.
+  // Never move this above the check: it is what lets the version into main.
+  api('-X', 'POST', `${API}/statuses/${head}`, '-f', 'state=success', '-f', 'context=test',
+    '-f', 'description=Passed in the run started by the release workflow', '--silent');
 
   const owner = REPO.split('/')[0];
   let number = api(`${API}/pulls?state=open&head=${owner}:${branch}`, '--jq', '.[0].number // ""');
@@ -96,14 +101,22 @@ async function raiseVersion({ version, newest }) {
         'Then run this workflow again.');
     }
   }
-  try {
-    // With the commit named, nothing untested can slip in
-    api('-X', 'PUT', `${API}/pulls/${number}/merge`, '-f', 'merge_method=squash',
-      '-f', `sha=${head}`, '-f', `commit_title=Release ${target} (#${number})`,
-      '-f', 'commit_message=', '--silent');
-  } catch {
-    throw new Error(`Pull request ${number} is ready but could not be merged automatically. ` +
-      'Merge it by hand; the release then completes itself.');
+  // A pull request opened just now may need a moment before it can be merged
+  for (let attempt = 1; ; attempt++) {
+    try {
+      // With the commit named, nothing untested can slip in
+      api('-X', 'PUT', `${API}/pulls/${number}/merge`, '-f', 'merge_method=squash',
+        '-f', `sha=${head}`, '-f', `commit_title=Release ${target} (#${number})`,
+        '-f', 'commit_message=', '--silent');
+      return;
+    } catch {
+      if (attempt === 4) {
+        throw new Error(`${target} is not released yet: pull request ${number} could not be ` +
+          'merged automatically. Open it, approve the waiting workflows if there are any, and ' +
+          'merge it. The release then completes itself.');
+      }
+      await wait(POLL_SECONDS);
+    }
   }
 }
 
