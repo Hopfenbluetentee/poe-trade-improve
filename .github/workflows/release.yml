@@ -16,6 +16,8 @@ permissions:
   # To start the tests for the release and read their result
   actions: write
   checks: read
+  # To report that result where the rule for main looks for it
+  statuses: write
 
 concurrency:
   group: release
