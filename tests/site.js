@@ -77,21 +77,36 @@ const STYLE = `
   .top { display: flex; flex-direction: column; max-width: 1520px; margin: 40px auto 0; }
   .poe2-nav { box-sizing: border-box; width: 100%; max-width: 1600px; height: 150px;
     margin: 20px auto 0; padding: 50px min(150px, 8%); }
-  .poe2-nav__breadcrumbs { box-sizing: border-box; height: 58px; margin-top: 11px; }`;
+  .poe2-nav__breadcrumbs { display: flex; align-items: center; box-sizing: border-box; height: 58px;
+    margin-top: 11px; padding: 11px 80px 24px; }
+  .trade__navigation { display: flex; justify-content: space-between; flex: 1; }
+  .trade__navigation > ul { display: flex; align-items: center; margin: 0; padding: 4px; column-gap: 8px;
+    list-style: none; font-size: 18px; }
+  .trade__navigation > ul > li > a { padding: 6px 16px 4px; margin: -4px; }
+  .account-bar { position: relative; height: 48px; font-size: 20px; }
+  .account-bar__container { display: flex; align-items: center; height: 48px; margin: 0 32px; }
+  .account-bar__container > * + * { margin-left: 11px; }
+  .account-bar__spacer { flex: 1; }`;
 
 const TEMPLATE = `
   <template v-if="newSite">
     <div class="account-bar"><div class="account-bar__container">
+      <div class="account-bar__ggg-switcher">GGG</div>
       <div class="account-bar__access-now">Download Now</div><div class="account-bar__spacer"></div>
-      <button class="account-bar__account-name">Exile#1234</button>
+      <button class="account-bar__account-name">AVeryLongAccountName#1234</button>
+      <a class="account-bar__points-balance">120</a><a class="account-bar__auth-link">Support</a>
     </div></div>
     <nav class="poe2-nav">
       <a class="poe2-nav__logo-container"><img class="poe2-nav__logo" alt=""></a>
       <div class="poe2-nav__nav-section"><a class="poe2-nav__nav-item">Home</a></div>
       <div class="poe2-nav__nav-section"><a class="poe2-nav__nav-item">Trade</a></div>
       <div class="poe2-nav__breadcrumbs"><div v-if="open" class="trade__navigation"><ul class="main">
-        <li class="menu-search" :class="{ active: tab === 'search' }"><a>Search Listed Items</a></li>
-        <li class="menu-exchange" :class="{ active: tab !== 'search' }"><a>Bulk Item Exchange</a></li>
+        <li class="menu-search" :class="{ active: tab === 'search' }"><a><span>Search Listed Items</span></a></li>
+        <li class="menu-exchange" :class="{ active: tab !== 'search' }"><a><span>Bulk Item Exchange</span></a></li>
+      </ul><ul class="account">
+        <li class="menu-about"><a><span>About</span></a></li>
+        <li class="menu-settings"><a><span>Settings</span></a></li>
+        <li class="menu-history"><a><span>History</span></a></li>
       </ul></div></div>
     </nav>
   </template>

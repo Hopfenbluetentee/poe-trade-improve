@@ -87,6 +87,28 @@ test('without the header, the trade tabs sit right on the search panel', async (
   }
 });
 
+test('without the header, tabs and account links share one strip if they fit', async ({ page }) => {
+  const site = await openSite(page, POE2_SITE);
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await site.bar.locator('.pti-header-btn').click();
+  await expect(page.locator('.account-bar__ggg-switcher')).toBeHidden();
+  const box = (selector) => page.locator(selector).boundingBox();
+
+  const order = ['.menu-search', '.menu-exchange', '.menu-history', '.menu-settings',
+    '.menu-about', '.account-bar__account-name', '.account-bar__auth-link'];
+  const boxes = await Promise.all(order.map(box));
+  boxes.slice(1).forEach((next, i) =>
+    expect(next.x, order[i + 1]).toBeGreaterThanOrEqual(boxes[i].x + boxes[i].width));
+  expect((await box('.poe2-nav__breadcrumbs')).y).toBe(0);
+  // Neither layer may swallow the clicks meant for the other
+  for (const selector of order) await page.locator(selector).click({ trial: true });
+
+  // Not enough room: the account links get a line of their own
+  await page.setViewportSize({ width: 1199, height: 900 });
+  expect((await box('.poe2-nav__breadcrumbs')).y).toBeGreaterThanOrEqual(
+    (await box('.account-bar__account-name')).y + (await box('.account-bar__account-name')).height);
+});
+
 test('a hidden header stays hidden on the next visit', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('pti-header-hidden', '1'));
   const site = await openSite(page, POE2_SITE);

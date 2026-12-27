@@ -27,7 +27,8 @@ Pins are stored in your browser, separately for PoE1 and PoE2, and separately fo
 ## Hiding the site header
 
 On `pathofexile2.com`, the arrows at the right end of the bar hide the logo, the main
-menu and the download banner. The account links and the tabs of the trade page stay.
+menu and the download banner. The account links and the tabs of the trade page stay,
+and share one strip at the top if the window is wide enough.
 Click again to bring the header back.
 
 ## Installation

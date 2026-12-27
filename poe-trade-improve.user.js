@@ -404,6 +404,7 @@
         .pti-header-btn svg { display: block; width: 18px; height: 18px; }
 
         .pti-no-header .account-bar .account-bar__access-now,
+        .pti-no-header .account-bar .account-bar__ggg-switcher,
         .pti-no-header .poe2-nav > .poe2-nav__logo-container,
         .pti-no-header .poe2-nav > .poe2-nav__nav-section { display: none; }
         /* What is left of the menu, the strip with the trade tabs, sits on
@@ -416,6 +417,38 @@
         }
         .pti-no-header .poe2-nav > .poe2-nav__breadcrumbs { margin-top: 0; }
         .pti-no-header .trade__main .top:has(> .search-panel) { margin-top: -11px; }
+
+        /* All tabs on the left, the first two under shorter names. The site
+           keeps writing the long ones, so they are only covered up. */
+        .pti-no-header .trade__navigation { justify-content: flex-start; }
+        .pti-no-header .trade__navigation > ul { display: flex; flex-direction: row; }
+        .pti-no-header .trade__navigation .menu-search > a > span,
+        .pti-no-header .trade__navigation .menu-exchange > a > span { font-size: 0; }
+        .pti-no-header .trade__navigation .menu-search > a > span::after,
+        .pti-no-header .trade__navigation .menu-exchange > a > span::after {
+          content: 'Search'; font-size: var(--font-size-lg, 18px);
+        }
+        .pti-no-header .trade__navigation .menu-exchange > a > span::after { content: 'Bulk'; }
+        .pti-no-header .trade__navigation > ul + ul::before {
+          content: ''; order: -1; width: 1px; height: 22px; margin: 0 6px;
+          background: linear-gradient(180deg, #74652e00, #74652e 27%, #a29a61 72%, #a29a6100);
+        }
+        .pti-no-header .trade__navigation .menu-settings { order: 1; }
+        .pti-no-header .trade__navigation .menu-about { order: 2; }
+      }
+      /* With enough room for a long account name, the account links join the
+         tabs, and the strip moves to the very top. */
+      @media (min-width: 1200px) {
+        .pti-no-header .account-bar {
+          position: absolute; left: 0; right: 0; z-index: 3;
+          max-width: 1520px; min-height: 0; margin: 0 auto;
+          background: none; pointer-events: none;
+        }
+        .pti-no-header .account-bar .account-bar__container { margin: 0 80px; }
+        .pti-no-header .account-bar .account-bar__container > :not(.account-bar__spacer) {
+          pointer-events: auto;
+        }
+        .pti-no-header .account-bar .account-bar__spacer::after { display: none; }
       }`;
 
   (function injectStyle() {
@@ -2362,8 +2395,8 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
   // --- Site header ---------------------------------------------------------
 
   // pathofexile2.com spends some 170px on its logo and main menu. A button in
-  // the bar hides them along with the download banner. The account links and
-  // the tabs of the trade page stay.
+  // the bar hides them along with everything else above the search but the
+  // account links and the tabs of the trade page, which share one strip.
   const HEADER_STORAGE_KEY = 'pti-header-hidden';
   let headerHidden = false;
   try {
