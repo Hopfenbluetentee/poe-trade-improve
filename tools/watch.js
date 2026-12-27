@@ -38,7 +38,9 @@ const CLASS_NAMES = {
   'clear-btn': 'the Clear button',
   'toggle-search-btn': 'the Show Filters button',
   'search-btn': 'the Search button',
-  'top-btn': 'the place of the corner button'
+  'top-btn': 'the place of the corner button',
+  'poe2-nav': 'hiding the site header',
+  'account-bar': 'hiding the site header'
 };
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));

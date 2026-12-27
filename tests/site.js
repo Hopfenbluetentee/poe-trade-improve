@@ -75,9 +75,24 @@ const STYLE = `
   .filter-tip p { display: none; }`;
 
 const TEMPLATE = `
+  <template v-if="newSite">
+    <div class="account-bar"><div class="account-bar__container">
+      <div class="account-bar__access-now">Download Now</div><div class="account-bar__spacer"></div>
+      <button class="account-bar__account-name">Exile#1234</button>
+    </div></div>
+    <nav class="poe2-nav">
+      <a class="poe2-nav__logo-container"><img class="poe2-nav__logo" alt=""></a>
+      <div class="poe2-nav__nav-section"><a class="poe2-nav__nav-item">Home</a></div>
+      <div class="poe2-nav__nav-section"><a class="poe2-nav__nav-item">Trade</a></div>
+      <div class="poe2-nav__breadcrumbs"><div v-if="open" class="trade__navigation"><ul class="main">
+        <li class="menu-search" :class="{ active: tab === 'search' }"><a>Search Listed Items</a></li>
+        <li class="menu-exchange" :class="{ active: tab !== 'search' }"><a>Bulk Item Exchange</a></li>
+      </ul></div></div>
+    </nav>
+  </template>
   <div v-if="!open" class="home"><div class="controls"><button class="btn">Search</button></div></div>
   <div v-else>
-    <ul><li class="menu-search" :class="{ active: tab === 'search' }">Search Listed Items</li></ul>
+    <ul v-if="!newSite"><li class="menu-search" :class="{ active: tab === 'search' }">Search Listed Items</li></ul>
     <div class="search-panel">
       <div class="search-bar search-advanced">
         <div class="search-advanced-items">
@@ -164,7 +179,7 @@ async function openSite(page, site, { open = true, script = SCRIPT, artwork, sea
       template,
       components: { multiselect: library.default || library },
       data: () => ({
-        open, tab: 'search', live: false, clicks: [], opened: [], filters,
+        open, tab: 'search', live: false, newSite: location.hostname === 'pathofexile2.com', clicks: [], opened: [], filters,
         groups: groups.map(({ title }) => ({ title })),
         off: Object.fromEntries(groups.map((g) => [g.title, !!g.off])),
         values: Object.fromEntries(filters.filter((f) => f.options)

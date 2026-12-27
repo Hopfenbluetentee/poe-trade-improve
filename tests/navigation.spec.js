@@ -44,3 +44,47 @@ test('the bar survives leaving trade and coming back', async ({ page }) => {
   await expect.poll(() => site.value('Sanctified')).toBe('Yes');
   expect(site.errors).toEqual([]);
 });
+
+test('the site header can be hidden, but never without a way back', async ({ page }) => {
+  const site = await openSite(page, POE2_SITE);
+  const button = site.bar.locator('.pti-header-btn');
+  const [menu, logo, download] = ['.poe2-nav__nav-item', '.poe2-nav__logo-container',
+    '.account-bar__access-now'].map((selector) => page.locator(selector).first());
+  const kept = [page.locator('.account-bar__account-name'), page.locator('.menu-exchange')];
+
+  await expect(menu).toBeVisible();
+  await button.click();
+  for (const part of [menu, logo, download]) await expect(part).toBeHidden();
+  for (const part of kept) await expect(part).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('pti-header-hidden'))).toBe('1');
+
+  // The bar is gone on the other tabs and pages, and its button with it
+  await page.waitForTimeout(1300);
+  await site.set({ tab: 'exchange' });
+  await expect(menu).toBeVisible();
+  await site.set({ tab: 'search' });
+  await expect(menu).toBeHidden();
+  await site.set({ open: false });
+  await expect(menu).toBeVisible();
+  await site.set({ open: true });
+  await expect(menu).toBeHidden();
+
+  await button.click();
+  for (const part of [menu, download, ...kept]) await expect(part).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('pti-header-hidden'))).toBe('0');
+  expect(site.errors).toEqual([]);
+});
+
+test('a hidden header stays hidden on the next visit', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pti-header-hidden', '1'));
+  const site = await openSite(page, POE2_SITE);
+  await expect(site.bar).toBeVisible();
+  await expect(page.locator('.poe2-nav__nav-item').first()).toBeHidden();
+  await expect(site.bar.locator('.pti-header-btn')).toHaveAttribute('title', 'Show the site header');
+});
+
+test('pathofexile.com has no such button', async ({ page }) => {
+  const site = await openSite(page, SITES['PoE2 on pathofexile.com']);
+  await expect(site.bar).toBeVisible();
+  await expect(page.locator('.pti-header-btn')).toHaveCount(0);
+});

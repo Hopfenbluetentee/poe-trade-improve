@@ -24,6 +24,12 @@ bar, socket colours, and trade and stat filters have no pin.
 Pins are stored in your browser, separately for PoE1 and PoE2, and separately for
 `pathofexile.com` and `pathofexile2.com`.
 
+## Hiding the site header
+
+On `pathofexile2.com`, the arrows at the right end of the bar hide the logo, the main
+menu and the download banner. The account links and the tabs of the trade page stay.
+Click again to bring the header back.
+
 ## Installation
 
 The script needs a userscript manager to run. These instructions use
