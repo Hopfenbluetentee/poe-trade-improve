@@ -89,6 +89,8 @@ test('without the header, the trade tabs sit right on the search panel', async (
 
 test('without the header, tabs and account links share one strip if they fit', async ({ page }) => {
   const site = await openSite(page, POE2_SITE);
+  // The site's styles for the trade page arrive later than the script's
+  await page.addStyleTag({ content: '.trade__navigation>ul.account{flex-direction:row-reverse}' });
   await page.setViewportSize({ width: 1200, height: 900 });
   await site.bar.locator('.pti-header-btn').click();
   await expect(page.locator('.account-bar__ggg-switcher')).toBeHidden();
@@ -100,6 +102,11 @@ test('without the header, tabs and account links share one strip if they fit', a
   boxes.slice(1).forEach((next, i) =>
     expect(next.x, order[i + 1]).toBeGreaterThanOrEqual(boxes[i].x + boxes[i].width));
   expect((await box('.poe2-nav__breadcrumbs')).y).toBe(0);
+  const divider = await page.locator('.trade__navigation > .account').evaluate((list) => {
+    const { backgroundImage, backgroundSize } = getComputedStyle(list);
+    return `${backgroundImage.split('(')[0]} ${backgroundSize}`;
+  });
+  expect(divider).toBe('linear-gradient 1px 24px');
   // Neither layer may swallow the clicks meant for the other
   for (const selector of order) await page.locator(selector).click({ trial: true });
 

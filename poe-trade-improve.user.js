@@ -421,7 +421,6 @@
         /* All tabs on the left, the first two under shorter names. The site
            keeps writing the long ones, so they are only covered up. */
         .pti-no-header .trade__navigation { justify-content: flex-start; }
-        .pti-no-header .trade__navigation > ul { display: flex; flex-direction: row; }
         .pti-no-header .trade__navigation .menu-search > a > span,
         .pti-no-header .trade__navigation .menu-exchange > a > span { font-size: 0; }
         .pti-no-header .trade__navigation .menu-search > a > span::after,
@@ -429,9 +428,12 @@
           content: 'Search'; font-size: var(--font-size-lg, 18px);
         }
         .pti-no-header .trade__navigation .menu-exchange > a > span::after { content: 'Bulk'; }
-        .pti-no-header .trade__navigation > ul + ul::before {
-          content: ''; order: -1; width: 1px; height: 22px; margin: 0 6px;
-          background: linear-gradient(180deg, #74652e00, #74652e 27%, #a29a61 72%, #a29a6100);
+        /* The site shows this list back to front. Its styles load after ours,
+           so the selector has to outrank the one used there. */
+        .pti-no-header .trade__navigation > ul.account {
+          flex-direction: row; margin-left: 10px; padding-left: 18px;
+          background: linear-gradient(180deg, transparent, #c3ac7f 25%, #c3ac7f 75%, transparent)
+            no-repeat left center / 1px 24px;
         }
         .pti-no-header .trade__navigation .menu-settings { order: 1; }
         .pti-no-header .trade__navigation .menu-about { order: 2; }
