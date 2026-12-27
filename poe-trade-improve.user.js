@@ -403,14 +403,19 @@
         .pti-header-btn:hover, .pti-header-btn:focus-visible { opacity: 1; color: var(--gold-soft); }
         .pti-header-btn svg { display: block; width: 18px; height: 18px; }
 
-        .pti-no-header .account-bar__access-now,
+        .pti-no-header .account-bar .account-bar__access-now,
         .pti-no-header .poe2-nav > .poe2-nav__logo-container,
         .pti-no-header .poe2-nav > .poe2-nav__nav-section { display: none; }
+        /* What is left of the menu, the strip with the trade tabs, sits on
+           the search panel like a lid: as wide as the panel (1520px at most,
+           set by the site) and without the site's 40px gap. The panel moves
+           up by the empty lower edge of the strip's artwork. */
         .pti-no-header .poe2-nav {
-          display: block; height: auto; margin-top: 0; padding-top: 0; padding-bottom: 0;
+          display: block; height: auto; max-width: 1520px; margin: 0 auto; padding: 0;
           background-image: none;
         }
         .pti-no-header .poe2-nav > .poe2-nav__breadcrumbs { margin-top: 0; }
+        .pti-no-header .trade__main .top:has(> .search-panel) { margin-top: -11px; }
       }`;
 
   (function injectStyle() {

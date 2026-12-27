@@ -75,6 +75,18 @@ test('the site header can be hidden, but never without a way back', async ({ pag
   expect(site.errors).toEqual([]);
 });
 
+test('without the header, the trade tabs sit right on the search panel', async ({ page }) => {
+  const site = await openSite(page, POE2_SITE);
+  await site.bar.locator('.pti-header-btn').click();
+  for (const width of [1900, 1300, 1000]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [tabs, panel] = await Promise.all(['.poe2-nav__breadcrumbs', '.top']
+      .map((selector) => page.locator(selector).boundingBox()));
+    expect([tabs.x, tabs.width]).toEqual([panel.x, panel.width]);
+    expect(tabs.y + tabs.height - panel.y).toBe(11);
+  }
+});
+
 test('a hidden header stays hidden on the next visit', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('pti-header-hidden', '1'));
   const site = await openSite(page, POE2_SITE);

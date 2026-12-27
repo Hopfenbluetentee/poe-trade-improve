@@ -72,7 +72,12 @@ const STYLE = `
   .filter-title { display: table; table-layout: fixed; float: left; width: 200px; height: 30px;
     box-sizing: border-box; padding: 6px 12px; line-height: 18px; overflow: hidden; white-space: nowrap; }
   .filter-tip::before { content: '(?)'; }
-  .filter-tip p { display: none; }`;
+  .filter-tip p { display: none; }
+  body { margin: 0; }
+  .top { display: flex; flex-direction: column; max-width: 1520px; margin: 40px auto 0; }
+  .poe2-nav { box-sizing: border-box; width: 100%; max-width: 1600px; height: 150px;
+    margin: 20px auto 0; padding: 50px min(150px, 8%); }
+  .poe2-nav__breadcrumbs { box-sizing: border-box; height: 58px; margin-top: 11px; }`;
 
 const TEMPLATE = `
   <template v-if="newSite">
@@ -91,9 +96,9 @@ const TEMPLATE = `
     </nav>
   </template>
   <div v-if="!open" class="home"><div class="controls"><button class="btn">Search</button></div></div>
-  <div v-else>
+  <main v-else class="trade__main">
     <ul v-if="!newSite"><li class="menu-search" :class="{ active: tab === 'search' }">Search Listed Items</li></ul>
-    <div class="search-panel">
+    <div class="top"><div class="search-panel">
       <div class="search-bar search-advanced">
         <div class="search-advanced-items">
           <div v-for="g in groups" :key="g.title" class="filter-group" :class="{ expanded: !off[g.title] }">
@@ -124,8 +129,8 @@ const TEMPLATE = `
         <button class="btn toggle-search-btn" @click="clicks.push('filters')">Show Filters</button>
         <button class="btn search-btn" @click="clicks.push('search')">Search</button>
       </div>
-    </div>
-  </div>`;
+    </div></div>
+  </main>`;
 
 // Opens the stand-in and runs the script on it. With `open: false` the
 // visitor starts elsewhere on the site, before any trade search. `artwork`
