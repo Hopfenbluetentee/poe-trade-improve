@@ -111,7 +111,7 @@ async function combine(browser, rows, file) {
 // new one is spelled the way the real site does.
 function siteNames(source) {
   const names = [...source.matchAll(/\b(?:filterTitle|option): '([^']+)'/g)].map((m) => m[1]);
-  for (const [, list] of source.matchAll(/\bfilterTitles: \[([^\]]*)\]/g)) {
+  for (const [, list] of source.matchAll(/\b(?:filterTitles|pins): \[([^\]]*)\]/g)) {
     names.push(...[...list.matchAll(/'([^']+)'/g)].map((m) => m[1]));
   }
   return new Set(names);
@@ -128,6 +128,8 @@ const AREAS = [
   [/[Ll]ive[A-Z]|[Ll]ock(ed|able|Element)|is-running/, 'Start and stop a live search'],
   [/addMirroredInputs|bindInput|createResetButton|enableGroup/,
     'Enter and clear an item level, then search'],
+  [/[Pp]inn?(ned|s\b|able)|ComboMirror/,
+    'Pin and unpin a number field and a dropdown, then reload the page'],
   [/followCornerButton|FloatingAction|CORNER_/, 'The extra search button in the bottom right corner']
 ];
 

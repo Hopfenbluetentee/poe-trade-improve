@@ -29,6 +29,7 @@ const CLASS_NAMES = {
   'toggle-btn': 'switching on a filter group',
   'filter-body': 'finding filters by their title',
   'filter-title': 'finding filters by their title',
+  'filter-tip': 'finding filters by their title',
   'minmax': 'item level, quality and price fields',
   'multiselect__single': 'reading a dropdown',
   'multiselect__input': 'setting a dropdown',

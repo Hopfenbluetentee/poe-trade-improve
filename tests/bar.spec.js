@@ -131,10 +131,10 @@ for (const [name, config] of Object.entries(SITES)) {
     });
 
     test('Search switches on a group that was left off, then searches', async () => {
-      await site.set({ groupOn: false });
+      await site.set({ off: { ...await site.get('off'), Miscellaneous: true } });
       await site.bar.locator('.pti-fields input').first().fill('80');
       await site.bar.getByRole('button', { name: 'Search', exact: true }).click();
-      await expect.poll(() => site.get('groupOn')).toBe(true);
+      await expect.poll(async () => (await site.get('off')).Miscellaneous).toBe(false);
       await expect.poll(() => site.get('clicks')).toEqual(['search']);
 
       await site.bar.getByRole('button', { name: 'Clear', exact: true }).click();
