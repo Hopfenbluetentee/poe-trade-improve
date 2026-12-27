@@ -13,6 +13,17 @@ with Rare picked, item level and quality ranges, buyout price with currency
 shortcuts, and mirrored Live Search, Clear, Show Filters and Search
 buttons.](documentation/showcase_search_improve.png)
 
+## Pinning filters
+
+Every filter in the site's form with a min/max field or a dropdown has a small pin
+next to its name. Click it to get a copy of that filter in the bar, and again to
+remove it; in the bar, the pin shows up when you point at a caption. Item level and
+quality are pinned to begin with. Filters that already have their own button in the
+bar, socket colours, and trade and stat filters have no pin.
+
+Pins are stored in your browser, separately for PoE1 and PoE2, and separately for
+`pathofexile.com` and `pathofexile2.com`.
+
 ## Installation
 
 The script needs a userscript manager to run. These instructions use

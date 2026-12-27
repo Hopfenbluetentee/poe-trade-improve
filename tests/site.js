@@ -15,18 +15,45 @@ const MULTISELECT = path.join(
 
 const RARITIES = ['Any', 'Normal', 'Magic', 'Rare', 'Unique', 'Any Non-Unique'];
 
+const LONG_TIP = 'Includes base value, local modifiers, and maximum quality';
+const CATEGORIES = ['Any', 'Any Weapon', 'Claw', 'Any Dagger', 'Bow', 'Any Armour',
+  'Body Armour', 'Boots', 'Ring', 'Map', 'Map Fragment'];
+// The real ones go up to 2700 entries, of which the site shows 500 at a time
+const UNIQUES = ['Any', ...Array.from({ length: 1400 }, (_, i) => `Unique ${i + 1}`)];
+
+// yesNo, ranges: the filters everybody has. groups: further ones, as
+// { title, ranges, lists, off }; `off` starts switched off, which hides them.
 const POE1 = {
   yesNo: ['Identified', 'Corrupted', 'Twice Corrupted', 'Foulborn',
     'Fractured Item', 'Mirrored'],
   ranges: ['Item Level', 'Area Level', 'Gem Level', 'Quality', 'Memory Strands'],
-  currencies: ['Chaos Orb Equivalent', 'Chaos Orb', 'Divine Orb']
+  currencies: ['Chaos Orb Equivalent', 'Chaos Orb', 'Divine Orb'],
+  groups: [
+    { title: 'Type Filters', lists: { 'Item Category': CATEGORIES } },
+    { title: 'Weapon Filters', ranges: ['Damage', 'Damage per Second', 'Physical DPS'] },
+    // Starts like the filter below it
+    { title: 'Armour Filters', ranges: ['Armour', 'Energy Shield'], tip: LONG_TIP },
+    { title: 'Socket Filters', sockets: ['Sockets', 'Link Groups'] },
+    { title: 'Requirements', ranges: ['Level', 'Strength'] },
+    { title: 'Ultimatum Filters', off: true, ranges: [],
+      lists: { 'Challenge Type': ['Any', 'Survive', 'Protect the Altar'], 'Reward Unique': UNIQUES } }
+  ]
 };
 const POE2 = {
   yesNo: ['Identified', 'Corrupted', 'Twice Corrupted', 'Cultivated Vaal Unique',
     'Sanctified', 'Desecrated', 'Fractured', 'Mirrored'],
   ranges: ['Item Level', 'Item Quality'],
   currencies: ['Exalted Orb Equivalent', 'Chaos Orb Equivalent', 'Exalted Orb',
-    'Chaos Orb', 'Divine Orb']
+    'Chaos Orb', 'Divine Orb'],
+  groups: [
+    { title: 'Type Filters', lists: { 'Item Category': CATEGORIES } },
+    { title: 'Equipment Filters', tip: LONG_TIP,
+      ranges: ['Damage', 'Damage per Second', 'Physical DPS', 'Armour', 'Energy Shield', 'Spirit'] },
+    { title: 'Requirements', ranges: ['Level', 'Strength'] },
+    { title: 'Endgame Filters', off: true, ranges: ['Waystone Tier'],
+      lists: { 'Ultimatum Trial Hint': ['Any', 'Victorious', 'Cowardly', 'Deadly'],
+        'Reward Unique': UNIQUES } }
+  ]
 };
 
 const SITES = {
@@ -38,6 +65,15 @@ const SITES = {
     { url: 'https://pathofexile2.com/trade/search/poe2/Standard', ...POE2 }
 };
 
+// The site's own rules for a filter row, as far as the pins depend on them
+const STYLE = `
+  .filter, .filter-body { display: table; position: relative; width: 100%; }
+  .filter-property { width: 480px; }
+  .filter-title { display: table; table-layout: fixed; float: left; width: 200px; height: 30px;
+    box-sizing: border-box; padding: 6px 12px; line-height: 18px; overflow: hidden; white-space: nowrap; }
+  .filter-tip::before { content: '(?)'; }
+  .filter-tip p { display: none; }`;
+
 const TEMPLATE = `
   <div v-if="!open" class="home"><div class="controls"><button class="btn">Search</button></div></div>
   <div v-else>
@@ -45,20 +81,24 @@ const TEMPLATE = `
     <div class="search-panel">
       <div class="search-bar search-advanced">
         <div class="search-advanced-items">
-          <div class="filter-group">
-            <div class="filter-group-header">
-              <button class="toggle-btn" :class="{ off: !groupOn }" @click="groupOn = !groupOn"></button>
-            </div>
-            <div v-for="f in filters" :key="f.title" class="filter">
+          <div v-for="g in groups" :key="g.title" class="filter-group" :class="{ expanded: !off[g.title] }">
+            <div class="filter-group-header"><div class="filter">
+              <button class="toggle-btn" :class="{ off: off[g.title] }" @click="off[g.title] = !off[g.title]"></button>
+              <span class="filter-body"><span class="filter-title"><span>{{ g.title }}</span></span></span>
+            </div></div>
+            <div class="filter-group-body" v-show="!off[g.title]">
+            <div v-for="f in filters.filter(x => x.group === g.title)" :key="f.title" class="filter filter-property">
               <div class="filter-body">
-                <div class="filter-title">{{ f.title }}</div>
-                <multiselect v-if="f.options" v-model="values[f.title]"
-                  :options="f.options" label="text" track-by="text"></multiselect>
+                <div class="filter-title">{{ f.title }} <span v-if="f.tip" class="filter-tip"><p>{{ f.tip }}</p></span></div>
+                <multiselect v-if="f.options" v-model="values[f.title]" @open="opened.push(f.title)"
+                  :options="f.options" :options-limit="500" label="text" track-by="text"></multiselect>
+                <input v-if="f.sockets" v-for="c in 'RGBW'" class="socket" type="number" :placeholder="c">
                 <template v-if="f.range">
                   <input class="minmax" type="number" placeholder="min" v-model="ranges[f.title][0]">
                   <input class="minmax" type="number" placeholder="max" v-model="ranges[f.title][1]">
                 </template>
               </div>
+            </div>
             </div>
           </div>
         </div>
@@ -75,7 +115,9 @@ const TEMPLATE = `
 // Opens the stand-in and runs the script on it. With `open: false` the
 // visitor starts elsewhere on the site, before any trade search. `artwork`
 // answers image and font requests; blank images stand in for them otherwise.
-async function openSite(page, site, { open = true, script = SCRIPT, artwork } = {}) {
+// `sealed` hides Vue's tree, as if the site had closed off the direct way to
+// its dropdowns. `pins` is what an earlier visit left in the storage.
+async function openSite(page, site, { open = true, script = SCRIPT, artwork, sealed = false, pins } = {}) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -98,22 +140,33 @@ async function openSite(page, site, { open = true, script = SCRIPT, artwork } = 
   });
 
   await page.goto(site.url);
+  await page.addStyleTag({ content: STYLE });
   await page.addScriptTag({ path: VUE });
   await page.addScriptTag({ path: MULTISELECT });
   await page.evaluate(({ site, rarities, template, open }) => {
     const toOptions = (texts) => texts.map((text) => ({ text }));
+    const misc = 'Miscellaneous';
     const filters = [
-      ...site.yesNo.map((title) => ({ title, options: toOptions(['Any', 'Yes', 'No']) })),
-      { title: 'Item Rarity', options: toOptions(rarities) },
-      ...site.ranges.map((title) => ({ title, range: true })),
-      { title: 'Buyout Price', options: toOptions(site.currencies), range: true }
+      ...site.groups.flatMap(({ title: group, ranges = [], lists = {}, sockets = [], tip }) => [
+        ...ranges.map((title) => ({ group, title, tip, range: true })),
+        ...sockets.map((title) => ({ group, title, sockets: true, range: true })),
+        ...Object.entries(lists).map(([title, texts]) => ({ group, title, options: toOptions(texts) }))
+      ]),
+      ...site.yesNo.map((title) => ({ group: misc, title, options: toOptions(['Any', 'Yes', 'No']) })),
+      { group: 'Type Filters', title: 'Item Rarity', options: toOptions(rarities) },
+      ...site.ranges.map((title) => ({ group: misc, title, range: true })),
+      { group: 'Trade Filters', title: 'Listed', options: toOptions(['Any Time', '1 Day']) },
+      { group: 'Trade Filters', title: 'Buyout Price', options: toOptions(site.currencies), range: true }
     ];
+    const groups = [...site.groups, { title: misc }, { title: 'Trade Filters' }];
     const library = window.VueMultiselect || window['vue-multiselect'];
     window.site = window.Vue.createApp({
       template,
       components: { multiselect: library.default || library },
       data: () => ({
-        open, tab: 'search', live: false, groupOn: true, clicks: [], filters,
+        open, tab: 'search', live: false, clicks: [], opened: [], filters,
+        groups: groups.map(({ title }) => ({ title })),
+        off: Object.fromEntries(groups.map((g) => [g.title, !!g.off])),
         values: Object.fromEntries(filters.filter((f) => f.options)
           .map((f) => [f.title, f.options[0]])),
         ranges: Object.fromEntries(filters.filter((f) => f.range)
@@ -121,6 +174,22 @@ async function openSite(page, site, { open = true, script = SCRIPT, artwork } = 
       })
     }).mount('#app');
   }, { site, rarities: RARITIES, template: TEMPLATE, open });
+
+  if (sealed) {
+    await page.evaluate(() => {
+      const root = document.querySelector('#app');
+      const tree = root._vnode;
+      Object.defineProperty(root, '_vnode', {
+        get: () => (new Error().stack.includes('componentOf') ? undefined : tree)
+      });
+    });
+  }
+  if (pins) {
+    await page.evaluate((stored) => {
+      localStorage.setItem('pti-pins-poe1', stored);
+      localStorage.setItem('pti-pins-poe2', stored);
+    }, typeof pins === 'string' ? pins : JSON.stringify(pins));
+  }
 
   await page.evaluate(fs.readFileSync(script, 'utf8'));
 
@@ -135,6 +204,12 @@ async function openSite(page, site, { open = true, script = SCRIPT, artwork } = 
       window.site.values[t] = window.site.filters
         .find((f) => f.title === t).options.find((o) => o.text === x);
     }, [title, text]),
+    // The site's own row of a filter, and the copy of it in the bar
+    row: (title) => page.locator('.filter-property').filter({
+      has: page.locator('.filter-title', { hasText: new RegExp(`^\\s*${title}\\s*(Includes.*)?$`) }) }),
+    field: (title) => page.locator(`#pti-bar [data-pinned="${title}"]`),
+    pinned: () => page.locator('#pti-bar [data-pinned]')
+      .evaluateAll((all) => all.map((field) => field.dataset.pinned)),
     set: (changes) => page.evaluate((c) => { Object.assign(window.site, c); }, changes),
     get: (key) => page.evaluate((k) => JSON.parse(JSON.stringify(window.site[k])), key)
   };

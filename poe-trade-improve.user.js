@@ -98,13 +98,8 @@
           path: 'Currency/CurrencyDuplicate',
           states: ['Any', 'No', 'Yes'], glow: 'rgba(150,200,230,.9)' }
       ],
-      ranges: [
-        { label: 'iLvl',    filterTitle: 'Item Level' },
-        { label: 'Area Lvl', filterTitle: 'Area Level', short: 'Area' },
-        { label: 'Gem Lvl', filterTitle: 'Gem Level', short: 'Gem' },
-        { label: 'Quality',    filterTitle: 'Quality', short: 'Qual' },
-        { label: 'Strands', filterTitle: 'Memory Strands' }
-      ],
+      // Pinned until the visitor changes it, see "Pinned filters"
+      pins: ['Item Level', 'Area Level', 'Gem Level', 'Quality', 'Memory Strands'],
       // The tints come from the site's own item-colour custom properties
       // (--color-game-normal-item and friends), so they read as in-game. The
       // exception is unique: at its true rgb(175, 96, 37) it is far darker
@@ -165,10 +160,7 @@
           path: 'Currency/CurrencyDuplicate',
           states: ['Any', 'No', 'Yes'], glow: 'rgba(150,200,230,.9)' }
       ],
-      ranges: [
-        { label: 'iLvl',    filterTitle: 'Item Level' },
-        { label: 'Quality', filterTitle: 'Item Quality', short: 'Qual' }
-      ],
+      pins: ['Item Level', 'Item Quality'],
       rarities: [
         { label: 'N', option: 'Normal',         rgb: '200, 200, 200' },
         { label: 'M', option: 'Magic',          rgb: '136, 136, 255' },
@@ -197,13 +189,34 @@
   const GAME_CONFIG = IS_POE2 ? GAME_CONFIGS.poe2 : GAME_CONFIGS.poe1;
 
   const TOGGLE_FILTERS = GAME_CONFIG.toggles;
-  const RANGE_FILTERS = GAME_CONFIG.ranges;
   const RARITIES = GAME_CONFIG.rarities;
   const CURRENCIES = GAME_CONFIG.currencies;
 
-  // Nothing uses the generic dropdown mirror right now; Item Rarity moved to
-  // the button strip. Kept so another combobox filter can be added.
-  const DROPDOWN_FILTERS = [];
+  // Captions for filters pinned to the bar: [normal, narrow window]. Anything
+  // not listed goes by its own title.
+  const FIELD_LABELS = {
+    'Item Level': ['iLvl'], 'Area Level': ['Area Lvl', 'Area'],
+    'Gem Level': ['Gem Lvl', 'Gem'], 'Gem Sockets': ['Gem Sockets', 'Gem S'],
+    'Gem Experience %': ['Gem XP %'], 'Quality': ['Quality', 'Qual'],
+    'Item Quality': ['Quality', 'Qual'], 'Memory Strands': ['Strands'],
+    'Item Category': ['Category', 'Cat'], 'Stack Size': ['Stack'],
+    'Damage': ['Damage', 'Dmg'], 'Attacks per Second': ['APS'],
+    'Critical Chance': ['Crit'], 'Damage per Second': ['DPS'],
+    'Physical DPS': ['pDPS'], 'Elemental DPS': ['eDPS'], 'Reload Time': ['Reload'],
+    'Armour': ['Armour', 'AR'], 'Evasion': ['Evasion', 'EV'],
+    'Energy Shield': ['ES'], 'Runic Ward': ['Ward'], 'Base Percentile': ['Base %'],
+    'Augmentable Sockets': ['Aug. Sockets', 'Sockets'],
+    'Total Augment Sockets': ['Total Sockets', 'Total S'],
+    'Level': ['Req. Lvl', 'Req'], 'Strength': ['Str'], 'Dexterity': ['Dex'],
+    'Intelligence': ['Int'], 'Character Class': ['Class'],
+    'Ultimatum Trial Hint': ['Trial Hint', 'Trial'], 'Waystone Tier': ['Tier'], 'Map Tier': ['Tier'],
+    'Waystone Packsize': ['Packsize', 'Pack'], 'Increased Packsize': ['Packsize', 'Pack'],
+    'Monster Effectiveness': ['Effectiveness', 'Effect'], 'Monster Rarity': ['Monster Rarity', 'M. Rarity'],
+    'Waystone IIR': ['IIR'], 'Increased Item Rarity': ['IIR'],
+    'Increased Item Quantity': ['IIQ'], 'Waystone Revives': ['Revives'],
+    'Waystone Drop Chance': ['Drop Chance', 'Drop'], 'Unidentified Tier': ['Unid. Tier', 'Unid'],
+    'Map Completion Reward': ['Map Reward', 'Reward']
+  };
 
   // Each entry: CSS selectors first, text pattern as fallback
   const SITE_BUTTONS = {
@@ -343,6 +356,7 @@
       #pti-bar.pti-poe2 .pti-inputs input:first-child { border-right-color: #2c2519; }
       #pti-bar.pti-poe2 .pti-inputs input::placeholder { color: #6d624b; }
       #pti-bar.pti-poe2 .pti-inputs input:focus { background: rgba(195, 172, 127, .1); }
+      #pti-bar.pti-poe2 .pti-list { font: 400 14px/18px var(--caps); }
       #pti-bar.pti-poe2 .pti-clear { width: 20px; margin-right: 7px; border-left: 0; background: none; }
       #pti-bar.pti-poe2 .pti-clear:hover { background: none; color: #ff8a78; }
 
@@ -404,6 +418,10 @@
         display: flex; align-items: center; flex-wrap: wrap;
         gap: 8px; min-width: 0;
       }
+      /* Any number of filters can be pinned: they wrap within the space
+         between rarity and buyout. */
+      #pti-bar .pti-row + .pti-row { align-items: flex-start; }
+      #pti-bar .pti-fields { flex: 1 1 0; }
       #pti-bar .pti-center { flex: 1 1 auto; justify-content: flex-end; gap: 6px; }
       #pti-bar .pti-price { margin-left: auto; }
       /* label, inputs and clear button share one frame */
@@ -422,12 +440,6 @@
       /* Both spellings sit in the DOM and the viewport picks one, which
          keeps the swap to a single CSS rule with no relayout logic. */
       #pti-bar .pti-label-short { display: none; }
-      #pti-bar .pti-field select {
-        height: 100%; max-width: 190px; padding: 0 6px;
-        border: 0; background: #1b1813; color: #e0d6c0;
-        font-size: 12px; font-family: inherit; outline: none; cursor: pointer;
-      }
-      #pti-bar .pti-field select:focus { background: #262119; }
       #pti-bar .pti-inputs { display: inline-flex; }
       #pti-bar .pti-inputs input {
         width: 40px; padding: 0 5px; border: 0; background: #1b1813;
@@ -435,6 +447,10 @@
         text-align: center; outline: none;
       }
       #pti-bar .pti-inputs input:first-child { border-right: 1px solid #2b261d; }
+      #pti-bar .pti-inputs input.pti-combo {
+        width: 88px; border-right: 0; text-align: left; text-overflow: ellipsis; cursor: pointer;
+      }
+      #pti-bar .pti-inputs input.pti-combo.is-small { width: 42px; text-align: center; }
       #pti-bar .pti-inputs input::placeholder { color: #554e42; }
       #pti-bar .pti-inputs input:focus { background: #262119; }
       #pti-bar .pti-clear {
@@ -445,6 +461,43 @@
         transition: color .12s, background .12s;
       }
       #pti-bar .pti-clear:hover { color: #fff; background: #c0392b; }
+      /* The list hangs off the bar itself, since the fields clip their
+         content. */
+      #pti-bar .pti-list {
+        position: absolute; z-index: 600; display: none; box-sizing: border-box;
+        min-width: 90px; max-width: 320px; max-height: 320px; overflow-y: auto;
+        padding: 3px 0; background: #14120e; border: 1px solid #6b5f47;
+        color: #e0d6c0; font-size: 13px; line-height: 18px;
+        box-shadow: 0 6px 18px rgba(0,0,0,.7);
+      }
+      #pti-bar .pti-list.is-open { display: block; }
+      #pti-bar .pti-list > div { padding: 3px 12px; white-space: nowrap; cursor: pointer; }
+      #pti-bar .pti-list > .is-current { color: #ffe08a; }
+      #pti-bar .pti-list > .is-marked { background: #3a3122; }
+      #pti-bar .pti-list > .pti-list-note { color: #8a7d62; cursor: default; font-style: italic; }
+
+      /* Pins: one next to each filter's title in the site's own form, where
+         the title leaves 12px free, and one in the caption in the bar, which
+         shows up under the pointer. */
+      .pti-pin {
+        position: absolute; left: 0; top: 0; z-index: 1;
+        display: flex; align-items: center; justify-content: center;
+        width: 13px; height: 100%; max-height: 30px; margin: 0; padding: 0 0 0 1px;
+        border: 0; background: none; color: #c3ac7f; opacity: .4; cursor: pointer;
+      }
+      .pti-pin:hover, .pti-pin:focus-visible { opacity: 1; }
+      .pti-pin[aria-pressed="true"] { color: #ffd257; opacity: 1; }
+      .pti-pin svg, .pti-unpin svg { display: block; width: 10px; height: 10px; }
+      #pti-bar .pti-field-label { position: relative; }
+      #pti-bar .pti-unpin {
+        position: absolute; right: 0; top: 0; bottom: 0; width: 24px;
+        display: flex; align-items: center; justify-content: flex-end; padding: 0 4px 0 0;
+        border: 0; color: #ffd257; opacity: 0; cursor: pointer;
+        background: linear-gradient(90deg, transparent, #0a0906 45%);
+      }
+      #pti-bar .pti-field-label:hover .pti-unpin,
+      #pti-bar .pti-unpin:focus-visible { opacity: 1; }
+      #pti-bar .pti-unpin:hover { color: #ff8a78; }
       #pti-bar .pti-cur {
         display: inline-flex; align-items: center; gap: 2px; height: 26px;
         padding: 0 4px; border: 1px solid #3b3428;
@@ -670,11 +723,26 @@
     return (element.textContent || '').trim();
   }
 
-  const findFilterByTitle = (title) =>
-    [...document.querySelectorAll('.filter')].find(filter => {
-      const titleEl = filter.querySelector(':scope > .filter-body > .filter-title');
-      return titleEl && titleEl.textContent.trim().startsWith(title);
-    });
+  // The title without the "(?)" explanation and our own pin next to it.
+  const titleOf = (filter) => {
+    const element = filter.querySelector(':scope > .filter-body > .filter-title');
+    if (!element) return '';
+    return [...element.childNodes]
+      .filter(node => node.nodeType === Node.TEXT_NODE ||
+        (node.nodeType === Node.ELEMENT_NODE && !node.matches('.filter-tip, .pti-pin')))
+      .map(node => node.textContent).join('').replace(/\s+/g, ' ').trim();
+  };
+
+  // Group headers are built like filters. Leaving them out matters: "Armour
+  // Filters" comes before "Armour".
+  const siteFilters = () => [...document.querySelectorAll('.filter')]
+    .filter(filter => !filter.closest('.filter-group-header'));
+
+  const findFilterByTitle = (title) => {
+    const filters = siteFilters();
+    return filters.find(filter => titleOf(filter) === title) ||
+      filters.find(filter => titleOf(filter).startsWith(title));
+  };
 
   // The bar holding Live Search / Search / Clear / Show Filters.
   // Not to be confused with .search-advanced, which holds the filters.
@@ -834,12 +902,117 @@
     }, 10000, 'live-search-button');
   }
 
+  // --- Dropdowns -----------------------------------------------------------
+
+  // Vue leaves its tree on the element the app is mounted on. Going through
+  // it gives access to a dropdown without opening it on screen: closed ones
+  // keep no options in the DOM. None of this is a public interface, so
+  // everything built on it has another way to fall back on.
+  function componentOf(multiselect) {
+    try {
+      for (let node = multiselect.parentElement; node; node = node.parentElement) {
+        if (!node._vnode) continue;
+        const stack = [node._vnode];
+        while (stack.length) {
+          const vnode = stack.pop();
+          if (!vnode || typeof vnode !== 'object') continue;
+          const component = vnode.component;
+          if (component) {
+            if (component.subTree && component.subTree.el === multiselect &&
+              component.props && Array.isArray(component.props.options) &&
+              typeof component.proxy.select === 'function') return component;
+            stack.push(component.subTree);
+          }
+          if (vnode.suspense) stack.push(vnode.suspense.activeBranch);
+          if (Array.isArray(vnode.children)) stack.push(...vnode.children);
+        }
+      }
+    } catch (error) {
+      if (DEBUG) console.log('[PTI/select] no direct access:', error);
+    }
+    return null;
+  }
+
+  const textOfOption = (option) => {
+    const text = option && typeof option === 'object'
+      ? (option.text !== undefined ? option.text : option.label) : option;
+    return String(text === undefined || text === null ? '' : text).trim();
+  };
+
+  // Every option of a dropdown, or null if they cannot be read this way.
+  function optionsOf(multiselect) {
+    const component = componentOf(multiselect);
+    const texts = component ? component.props.options.map(textOfOption).filter(Boolean) : [];
+    return texts.length ? texts : null;
+  }
+
+  // The visible way: open the dropdown for a moment and read the list.
+  function readOptionsByOpening(multiselect, onDone) {
+    let tries = 0;
+    const look = () => {
+      const texts = optionTexts(multiselect);
+      if (!texts.length && ++tries < SELECT_TRIES) {
+        setTimeout(look, SELECT_STEP_MS);
+        return;
+      }
+      const input = multiselect.querySelector('.multiselect__input');
+      if (input) input.blur();
+      multiselect.blur();
+      onDone(texts);
+    };
+    // Not before the click that led here is through, or it takes the focus
+    // straight back.
+    setTimeout(() => {
+      multiselect.focus({ preventScroll: true });
+      setTimeout(look, SELECT_STEP_MS);
+    }, SELECT_STEP_MS);
+  }
+
+  const isSelected = (multiselect, optionText) =>
+    readSelected(multiselect).toLowerCase() === optionText.trim().toLowerCase();
+
+  // `onDone` runs once the field is released, whether or not that worked.
+  function selectOption(multiselect, optionText, onDone) {
+    const delay = SLOW_SELECT ? STEP_MS : SELECT_STEP_MS;
+    const done = () => { if (onDone) onDone(); };
+    const wanted = optionText.trim().toLowerCase();
+
+    const selectDirectly = () => {
+      const component = componentOf(multiselect);
+      const option = component && component.props.options
+        .find(candidate => textOfOption(candidate).toLowerCase() === wanted);
+      if (!option) return false;
+      try {
+        // Selecting what is selected already would clear the field
+        if (!component.proxy.isSelected(option)) component.proxy.select(option);
+        return true;
+      } catch (error) {
+        if (DEBUG) console.log('[PTI/select] direct selection failed:', error);
+        return false;
+      }
+    };
+
+    let checks = 0;
+    const check = () => {
+      if (isSelected(multiselect, optionText)) return done();
+      if (++checks < SELECT_TRIES) return setTimeout(check, delay);
+      return selectByClicking(multiselect, optionText, onDone);
+    };
+
+    const start = () => {
+      if (selectDirectly()) setTimeout(check, delay);
+      else selectByClicking(multiselect, optionText, onDone);
+    };
+    // A group that was off needs a moment before its fields accept anything
+    if (enableGroupFor(multiselect)) setTimeout(start, delay);
+    else start();
+  }
+
   // vue-multiselect ignores direct value assignment. Filter its list, then
   // click the exact match directly — Enter would take the highlighted entry,
   // which is wrong whenever one option is a prefix of another
   // ("Chaos Orb" vs "Chaos Orb Equivalent").
-  // `onDone` runs once the field is released, whether or not that worked.
-  function selectOption(multiselect, optionText, onDone) {
+  function selectByClicking(multiselect, optionText, onDone) {
     const input = multiselect.querySelector('.multiselect__input');
     const scrollY = window.scrollY;
     const delay = SLOW_SELECT ? STEP_MS : SELECT_STEP_MS;
@@ -848,11 +1021,12 @@
     };
 
     log('target:', optionText, '| current:', readSelected(multiselect));
-    enableGroupFor(multiselect);
-
-    input.focus({ preventScroll: true });
-    input.value = optionText;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const open = () => {
+      input.focus({ preventScroll: true });
+      input.value = optionText;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    open();
 
     const wanted = optionText.trim().toLowerCase();
     let tries = 0;
@@ -864,6 +1038,7 @@
       // Focusing is what makes the widget render its list, which can take
       // more than one step.
       if (!optionEl && ++tries < SELECT_TRIES) {
+        if (!multiselect.classList.contains('multiselect--active')) open();
         setTimeout(pick, delay);
         return;
       }
@@ -879,7 +1054,9 @@
       }
 
       log('clicking:', optionEl.textContent.trim());
-      for (const type of ['mousedown', 'mouseup', 'click']) {
+      // Clicking what is selected already would clear the field
+      const selected = optionEl.classList.contains('multiselect__option--selected');
+      for (const type of selected ? [] : ['mousedown', 'mouseup', 'click']) {
         optionEl.dispatchEvent(new MouseEvent(type, {
           bubbles: true, cancelable: true, view: window
         }));
@@ -909,9 +1086,8 @@
   }
 
   const optionTexts = (multiselect) =>
-    [...multiselect.querySelectorAll('.multiselect__option')]
-      .map(option => option.textContent.trim())
-      .filter(text => text && !/no elements found/i.test(text));
+    [...multiselect.querySelectorAll('.multiselect__element .multiselect__option')]
+      .map(option => option.textContent.trim()).filter(Boolean);
 
   // --- Icons ---------------------------------------------------------------
 
@@ -1246,92 +1422,363 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     group.appendChild(resetButton);
   }
 
-  function addRangeMirror(slot, config) {
-    const { label, filterTitle, short } = config;
+  // --- Pinned filters ------------------------------------------------------
 
-    const group = document.createElement('span');
-    group.className = 'pti-field';
-    slot.appendChild(group);
+  // Every plain filter of the site's form can be pinned to the bar. What
+  // there is to pin is read from the page, so new filters need no change here.
+  const PIN_STORAGE_KEY = IS_POE2 ? 'pti-pins-poe2' : 'pti-pins-poe1';
+  const UNPINNABLE_GROUPS = /^(trade|stat) filters$/i;
+  const PIN_SVG =
+    '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
+    '<path d="M9.8 1 15 6.2l-1.3 1.2-.8-.2-2.8 2.8.2 2.6-1.3 1.3-3.2-3.2L1.8 15 1 14.2' +
+    'l4.3-4L2.1 7l1.3-1.3 2.6.2 2.8-2.8-.2-.8z"/></svg>';
 
-    waitFor(() => {
-      const filter = findFilterByTitle(filterTitle);
-      if (!filter) return null;
-      const inputs = numberInputsOf(filter);
-      return inputs.length ? inputs : null;
-    }, (originals) => {
-      if (DEBUG) console.log('[PTI] range filter ready:', filterTitle,
-        '- fields:', originals.length);
+  // These have a place of their own in the bar
+  const FIXED_TITLES = new Set(['Item Rarity',
+    ...TOGGLE_FILTERS.flatMap(config => config.filterTitles || [config.filterTitle])]);
 
-      addFieldLabel(group, label, short);
-      addMirroredInputs(group, originals, label);
-    }, 20000, `range:${filterTitle}`);
+  // Read anew every time, so that several open tabs agree. The variable only
+  // matters where the browser refuses to store anything.
+  let pinsInMemory = GAME_CONFIG.pins;
+
+  function loadPins() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(PIN_STORAGE_KEY));
+      if (Array.isArray(stored)) return stored.filter(title => typeof title === 'string');
+    } catch (error) {
+      if (DEBUG) console.log('[PTI/pin] stored pins not readable:', error);
+    }
+    return pinsInMemory;
   }
 
-  function addDropdownMirror(slot, config) {
-    const { label, filterTitle, short } = config;
+  function savePins(titles) {
+    pinsInMemory = titles;
+    try {
+      localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(titles));
+    } catch (error) {
+      console.warn('[PTI] pins could not be stored:', error);
+    }
+  }
 
-    const group = document.createElement('span');
-    group.className = 'pti-field';
-    slot.appendChild(group);
+  // Title -> { filter, multiselect } or { filter, inputs }, in page order.
+  function pinnableFilters() {
+    const found = new Map();
+    siteFilters().forEach((filter) => {
+      const group = filter.closest(GROUP_SELECTOR);
+      const header = group && group.querySelector('.filter-group-header .filter-title');
+      if (!header || UNPINNABLE_GROUPS.test(header.textContent.trim())) return;
 
-    waitForMultiselectFilter(filterTitle, (filter) => {
+      const title = titleOf(filter);
+      if (!title || FIXED_TITLES.has(title) || found.has(title)) return;
+
       const multiselect = filter.querySelector('.multiselect');
-      if (DEBUG) console.log('[PTI] dropdown filter ready:', filterTitle);
+      const inputs = [...filter.querySelectorAll('input')]
+        .filter(input => !multiselect || !multiselect.contains(input));
+      if (multiselect && !inputs.length) found.set(title, { filter, multiselect });
+      // Sockets and links bring colour fields along and are left out
+      else if (!multiselect && inputs.length === 2 &&
+        inputs.every(input => input.matches('.minmax'))) found.set(title, { filter, inputs });
+    });
+    return found;
+  }
 
-      addFieldLabel(group, label, short);
+  // Runs `build` and returns a function that ends whatever it started. Until
+  // then a teardown of the whole bar takes care of it as well.
+  function collectWatchers(build) {
+    const firstDisposer = disposers.length;
+    const firstLockable = lockables.length;
+    build();
+    const ownDisposers = disposers.splice(firstDisposer);
+    const ownLockables = lockables.slice(firstLockable);
 
-      const select = document.createElement('select');
-      lockElement(select);
-      group.appendChild(select);
+    const end = () => {
+      ownDisposers.splice(0).forEach(dispose => dispose());
+      ownLockables.splice(0).forEach((refresh) => {
+        const index = lockables.indexOf(refresh);
+        if (index >= 0) lockables.splice(index, 1);
+      });
+      const index = disposers.indexOf(end);
+      if (index >= 0) disposers.splice(index, 1);
+    };
+    registerDisposer(end);
+    return end;
+  }
 
-      let rebuilding = false;
+  function addPinnedFilters(slot, bar) {
+    const mounted = new Map(); // title -> { field, source, remove }
 
-      const rebuildOptions = () => {
-        const texts = optionTexts(multiselect);
-        if (!texts.length) return false;
+    const setPinned = (title, pinned) => {
+      const others = loadPins().filter(other => other !== title);
+      savePins(pinned ? [...others, title] : others);
+      sync();
+    };
 
-        const current = readSelected(multiselect);
-        rebuilding = true;
-        select.innerHTML = '';
-        texts.forEach(text => {
-          const option = document.createElement('option');
-          option.value = text;
-          option.textContent = text;
-          select.appendChild(option);
-        });
-        // Keep the active value selectable even if it is not in the rendered list
-        if (![...select.options].some(option => option.value === current)) {
-          const option = document.createElement('option');
-          option.value = current;
-          option.textContent = current;
-          select.insertBefore(option, select.firstChild);
-        }
-        select.value = current;
-        rebuilding = false;
-        return true;
-      };
+    const mountField = (title, entry) => {
+      const field = document.createElement('span');
+      field.className = 'pti-field';
+      field.dataset.pinned = title;
+      const [long, short] = FIELD_LABELS[title] || [title];
 
-      if (!rebuildOptions()) setTimeout(rebuildOptions, 600);
+      const end = collectWatchers(() => {
+        addFieldLabel(field, long, short);
+        const caption = field.querySelector('.pti-field-label');
+        caption.title = title;
 
-      // vue-multiselect renders options lazily, so refresh before opening
-      select.addEventListener('mousedown', rebuildOptions);
+        const unpin = document.createElement('button');
+        unpin.type = 'button';
+        unpin.className = 'pti-unpin';
+        unpin.title = `Unpin ${title}`;
+        unpin.innerHTML = PIN_SVG;
+        unpin.addEventListener('click', () => setPinned(title, false));
+        caption.appendChild(unpin);
 
-      select.addEventListener('change', () => {
-        if (rebuilding) return;
-        selectOption(multiselect, select.value);
-        setTimeout(syncFromOriginal, 200);
+        if (entry.multiselect) addComboMirror(field, bar, entry.multiselect, title);
+        else addMirroredInputs(field, entry.inputs, title);
       });
 
-      const syncFromOriginal = () => {
-        if (rebuilding) return;
-        const current = readSelected(multiselect);
-        if (select.value === current) return;
-        if (![...select.options].some(option => option.value === current)) rebuildOptions();
-        select.value = current;
-      };
+      mounted.set(title, {
+        field,
+        source: entry.multiselect || entry.inputs[0],
+        remove: () => {
+          end();
+          (entry.inputs || []).forEach(input => trackedOriginals.delete(input));
+          field.remove();
+          mounted.delete(title);
+        }
+      });
+    };
 
-      watchMultiselect(multiselect, syncFromOriginal);
+    const updatePinButton = (title, filter, pinned) => {
+      const element = filter.querySelector(':scope > .filter-body > .filter-title');
+      let button = element.querySelector('.pti-pin');
+      if (!button) {
+        button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'pti-pin';
+        button.innerHTML = PIN_SVG;
+        button.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setPinned(title, button.getAttribute('aria-pressed') !== 'true');
+        });
+        element.appendChild(button);
+      }
+      if (button.getAttribute('aria-pressed') === String(pinned)) return;
+      button.setAttribute('aria-pressed', String(pinned));
+      button.title = pinned ? `Unpin ${title} from the bar` : `Pin ${title} to the bar`;
+    };
+
+    const sync = () => {
+      const available = pinnableFilters();
+      const pins = loadPins();
+
+      [...mounted].forEach(([title, { source, remove }]) => {
+        if (!pins.includes(title) || !source.isConnected) remove();
+      });
+      // A pin without its filter stays stored: it may be back next league
+      pins.filter(title => available.has(title)).forEach((title, index) => {
+        if (!mounted.has(title)) mountField(title, available.get(title));
+        const { field } = mounted.get(title);
+        // Moving a field would take the cursor out of it
+        if (slot.children[index] !== field) slot.insertBefore(field, slot.children[index] || null);
+      });
+      available.forEach(({ filter }, title) =>
+        updatePinButton(title, filter, pins.includes(title)));
+    };
+
+    registerDisposer(() =>
+      document.querySelectorAll('.pti-pin').forEach(button => button.remove()));
+    waitFor(() => pinnableFilters().size > 0, () => {
+      sync();
+      // Catches re-rendered filters and pins set in another tab
+      const timer = setInterval(sync, POLL_MS);
+      registerDisposer(() => clearInterval(timer));
+    }, 20000, 'pinnable-filters');
+  }
+
+  // A searchable copy of one of the site's dropdowns.
+  const LIST_LIMIT = 100;
+  const openedOptions = new WeakMap(); // multiselect -> options read by opening it
+
+  function addComboMirror(field, bar, multiselect, label) {
+    const wrap = document.createElement('span');
+    wrap.className = 'pti-inputs';
+    field.appendChild(wrap);
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'pti-combo';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-label', label);
+    input.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(input);
+    lockElement(input);
+
+    const list = document.createElement('div');
+    list.className = 'pti-list';
+    list.setAttribute('role', 'listbox');
+    bar.appendChild(list);
+    registerDisposer(() => list.remove());
+
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'pti-clear';
+    reset.textContent = '×';
+    field.appendChild(reset);
+
+    let options = optionsOf(multiselect) || [];
+    let open = false;
+    let loading = false;
+    let selecting = false;
+    let query = '';
+    let matches = [];
+    let marked = -1;
+
+    // Yes/No filters get by with less room
+    const updateWidth = () => input.classList.toggle('is-small',
+      options.length > 0 && options.every(text => text.length <= 4));
+    updateWidth();
+
+    const syncReset = () => {
+      const active = !filtersLocked && input.value !== 'Any';
+      reset.disabled = !active;
+      reset.title = active ? `Reset ${label}` : '';
+      reset.style.opacity = active ? '1' : '0.35';
+      reset.style.pointerEvents = active ? 'auto' : 'none';
+    };
+
+    const showValue = () => {
+      if (open || selecting) return;
+      const value = readSelected(multiselect);
+      if (input.value !== value) input.value = value;
+      input.title = value;
+      syncReset();
+    };
+
+    const mark = (index) => {
+      const rows = list.querySelectorAll('[role=option]');
+      if (rows[marked]) rows[marked].classList.remove('is-marked');
+      marked = Math.max(0, Math.min(index, rows.length - 1));
+      if (!rows[marked]) return;
+      rows[marked].classList.add('is-marked');
+      rows[marked].scrollIntoView({ block: 'nearest' });
+    };
+
+    const note = (text) => {
+      const row = document.createElement('div');
+      row.className = 'pti-list-note';
+      row.textContent = text;
+      list.appendChild(row);
+    };
+
+    const render = () => {
+      const current = readSelected(multiselect);
+      const wanted = query.trim().toLowerCase();
+      matches = options.filter(text => text.toLowerCase().includes(wanted));
+      list.textContent = '';
+      matches.slice(0, LIST_LIMIT).forEach((text, index) => {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'option');
+        row.textContent = text;
+        row.classList.toggle('is-current', text === current);
+        row.addEventListener('click', () => choose(text));
+        row.addEventListener('mousemove', () => { if (marked !== index) mark(index); });
+        list.appendChild(row);
+      });
+      if (matches.length > LIST_LIMIT) note(`${matches.length - LIST_LIMIT} more, type to search`);
+      if (!matches.length) note(loading ? 'Loading' : 'Nothing found');
+
+      // As wide as its content, but within the bar
+      const [fieldBox, barBox] = [field.getBoundingClientRect(), bar.getBoundingClientRect()];
+      list.style.top = `${fieldBox.bottom - barBox.top + 3}px`;
+      list.style.left = '0px';
+      const left = Math.min(fieldBox.left - barBox.left, bar.clientWidth - list.offsetWidth - 4);
+      list.style.left = `${Math.max(0, left)}px`;
+      marked = -1;
+      mark(wanted ? 0 : matches.indexOf(current));
+    };
+
+    const show = () => {
+      if (open || filtersLocked) return;
+      open = true;
+      query = '';
+      input.setAttribute('aria-expanded', 'true');
+      list.classList.add('is-open');
+      input.select();
+
+      options = optionsOf(multiselect) || openedOptions.get(multiselect) || [];
+      loading = !options.length;
+      render();
+      if (!loading) return;
+      readOptionsByOpening(multiselect, (texts) => {
+        loading = false;
+        options = texts;
+        if (texts.length) openedOptions.set(multiselect, texts);
+        updateWidth();
+        if (!open) return;
+        input.focus({ preventScroll: true });
+        render();
+      });
+    };
+
+    const hide = () => {
+      if (!open) return;
+      open = false;
+      input.setAttribute('aria-expanded', 'false');
+      list.classList.remove('is-open');
+      showValue();
+    };
+
+    const choose = (text) => {
+      selecting = true;
+      hide();
+      input.value = text;
+      input.title = text;
+      input.blur();
+      syncReset();
+      selectOption(multiselect, text, () => {
+        selecting = false;
+        showValue();
+      });
+    };
+
+    input.addEventListener('focus', show);
+    // Covers a field that kept the focus after Escape. Selecting again is
+    // needed because the click has just placed the cursor.
+    input.addEventListener('click', () => {
+      show();
+      if (!query) input.select();
     });
+    // Reading the options by opening takes the focus away for a moment
+    input.addEventListener('blur', () => { if (!loading) hide(); });
+    input.addEventListener('input', () => {
+      show();
+      query = input.value;
+      render();
+    });
+    input.addEventListener('keydown', (event) => {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+      if (step) {
+        event.preventDefault();
+        if (open) mark(marked + step);
+        else show();
+      } else if (event.key === 'Enter' && open) {
+        event.preventDefault();
+        if (matches[marked] !== undefined) choose(matches[marked]);
+      } else if (event.key === 'Escape' && open) {
+        event.preventDefault();
+        hide();
+      }
+    });
+    // Keeps the focus in the field while the list is clicked or scrolled
+    list.addEventListener('mousedown', event => event.preventDefault());
+    reset.addEventListener('click', () => choose('Any'));
+
+    registerLockable(syncReset);
+    watchMultiselect(multiselect, showValue);
+    showValue();
   }
 
   // Item Rarity as a strip of tinted letter buttons instead of a combobox,
@@ -1745,7 +2192,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     bar.id = 'pti-bar';
     bar.className = IS_POE2_SITE ? 'power-controls pti-poe2' : 'power-controls';
     bar.style.cssText =
-      'display:flex;flex-direction:column;align-items:stretch;' +
+      'position:relative;display:flex;flex-direction:column;align-items:stretch;' +
       'padding:8px 12px;margin:8px 0;' +
       'background:rgba(0,0,0,.9);border-radius:6px;';
 
@@ -1868,8 +2315,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
 
     addRarityMirror(rarity, { label: 'Rarity', filterTitle: 'Item Rarity' });
 
-    DROPDOWN_FILTERS.forEach(config => addDropdownMirror(fields, config));
-    RANGE_FILTERS.forEach(config => addRangeMirror(fields, config));
+    addPinnedFilters(fields, bar);
 
     addBuyoutMirror(price, {
       label: 'Buyout', short: 'B/O', filterTitle: 'Buyout Price'
