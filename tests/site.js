@@ -72,13 +72,48 @@ const STYLE = `
   .filter-title { display: table; table-layout: fixed; float: left; width: 200px; height: 30px;
     box-sizing: border-box; padding: 6px 12px; line-height: 18px; overflow: hidden; white-space: nowrap; }
   .filter-tip::before { content: '(?)'; }
-  .filter-tip p { display: none; }`;
+  .filter-tip p { display: none; }
+  body { margin: 0; }
+  .top { display: flex; flex-direction: column; max-width: 1520px; margin: 40px auto 0; }
+  .poe2-nav { box-sizing: border-box; width: 100%; max-width: 1600px; height: 150px;
+    margin: 20px auto 0; padding: 50px min(150px, 8%); }
+  .poe2-nav__breadcrumbs { display: flex; align-items: center; box-sizing: border-box; height: 58px;
+    margin-top: 11px; padding: 11px 80px 24px; }
+  .trade__navigation { display: flex; justify-content: space-between; flex: 1; }
+  .trade__navigation > ul { display: flex; align-items: center; margin: 0; padding: 4px; column-gap: 8px;
+    list-style: none; font-size: 18px; }
+  .trade__navigation > ul > li > a { padding: 6px 16px 4px; margin: -4px; }
+  .account-bar { position: relative; height: 48px; font-size: 20px; }
+  .account-bar__container { display: flex; align-items: center; height: 48px; margin: 0 32px; }
+  .account-bar__container > * + * { margin-left: 11px; }
+  .account-bar__spacer { flex: 1; }`;
 
 const TEMPLATE = `
+  <template v-if="newSite">
+    <div class="account-bar"><div class="account-bar__container">
+      <div class="account-bar__ggg-switcher">GGG</div>
+      <div class="account-bar__access-now">Download Now</div><div class="account-bar__spacer"></div>
+      <button class="account-bar__account-name">AVeryLongAccountName#1234</button>
+      <a class="account-bar__points-balance">120</a><a class="account-bar__auth-link">Support</a>
+    </div></div>
+    <nav class="poe2-nav">
+      <a class="poe2-nav__logo-container"><img class="poe2-nav__logo" alt=""></a>
+      <div class="poe2-nav__nav-section"><a class="poe2-nav__nav-item">Home</a></div>
+      <div class="poe2-nav__nav-section"><a class="poe2-nav__nav-item">Trade</a></div>
+      <div class="poe2-nav__breadcrumbs"><div v-if="open" class="trade__navigation"><ul class="main">
+        <li class="menu-search" :class="{ active: tab === 'search' }"><a><span>Search Listed Items</span></a></li>
+        <li class="menu-exchange" :class="{ active: tab !== 'search' }"><a><span>Bulk Item Exchange</span></a></li>
+      </ul><ul class="account">
+        <li class="menu-about"><a><span>About</span></a></li>
+        <li class="menu-settings"><a><span>Settings</span></a></li>
+        <li class="menu-history"><a><span>History</span></a></li>
+      </ul></div></div>
+    </nav>
+  </template>
   <div v-if="!open" class="home"><div class="controls"><button class="btn">Search</button></div></div>
-  <div v-else>
-    <ul><li class="menu-search" :class="{ active: tab === 'search' }">Search Listed Items</li></ul>
-    <div class="search-panel">
+  <main v-else class="trade__main">
+    <ul v-if="!newSite"><li class="menu-search" :class="{ active: tab === 'search' }">Search Listed Items</li></ul>
+    <div class="top"><div class="search-panel">
       <div class="search-bar search-advanced">
         <div class="search-advanced-items">
           <div v-for="g in groups" :key="g.title" class="filter-group" :class="{ expanded: !off[g.title] }">
@@ -109,8 +144,8 @@ const TEMPLATE = `
         <button class="btn toggle-search-btn" @click="clicks.push('filters')">Show Filters</button>
         <button class="btn search-btn" @click="clicks.push('search')">Search</button>
       </div>
-    </div>
-  </div>`;
+    </div></div>
+  </main>`;
 
 // Opens the stand-in and runs the script on it. With `open: false` the
 // visitor starts elsewhere on the site, before any trade search. `artwork`
@@ -164,7 +199,7 @@ async function openSite(page, site, { open = true, script = SCRIPT, artwork, sea
       template,
       components: { multiselect: library.default || library },
       data: () => ({
-        open, tab: 'search', live: false, clicks: [], opened: [], filters,
+        open, tab: 'search', live: false, newSite: location.hostname === 'pathofexile2.com', clicks: [], opened: [], filters,
         groups: groups.map(({ title }) => ({ title })),
         off: Object.fromEntries(groups.map((g) => [g.title, !!g.off])),
         values: Object.fromEntries(filters.filter((f) => f.options)

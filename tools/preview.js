@@ -130,6 +130,8 @@ const AREAS = [
     'Enter and clear an item level, then search'],
   [/[Pp]inn?(ned|s\b|able)|ComboMirror/,
     'Pin and unpin a number field and a dropdown, then reload the page'],
+  [/[Hh]eaderHidden|HeaderButton|applyHeader|pti-no-header/,
+    'pathofexile2.com: hide the site header, switch to Bulk Item Exchange and back, show it again'],
   [/followCornerButton|FloatingAction|CORNER_/, 'The extra search button in the bottom right corner']
 ];
 

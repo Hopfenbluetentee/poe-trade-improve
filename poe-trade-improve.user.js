@@ -390,7 +390,68 @@
       #pti-bar.pti-poe2 .is-struck .pti-rar-letter::after {
         width: 17px; margin-left: -8.5px; height: 1.5px; background: #c23a2c;
       }
-      #pti-bar.pti-poe2 .pti-rar-clear { height: 24px; }`;
+      #pti-bar.pti-poe2 .pti-rar-clear { height: 24px; }
+
+      /* Narrower windows get a header without logo and menu from the site */
+      .pti-header-btn { display: none; }
+      @media (min-width: 961px) {
+        .pti-header-btn {
+          display: flex; align-items: center; justify-content: center;
+          width: 26px; height: 26px; margin: 0 -10px 0 -14px; padding: 0;
+          border: 0; background: none; color: var(--gold); opacity: .75; cursor: pointer;
+        }
+        .pti-header-btn:hover, .pti-header-btn:focus-visible { opacity: 1; color: var(--gold-soft); }
+        .pti-header-btn svg { display: block; width: 18px; height: 18px; }
+
+        .pti-no-header .account-bar .account-bar__access-now,
+        .pti-no-header .account-bar .account-bar__ggg-switcher,
+        .pti-no-header .poe2-nav > .poe2-nav__logo-container,
+        .pti-no-header .poe2-nav > .poe2-nav__nav-section { display: none; }
+        /* What is left of the menu, the strip with the trade tabs, sits on
+           the search panel like a lid: as wide as the panel (1520px at most,
+           set by the site) and without the site's 40px gap. The panel moves
+           up by the empty lower edge of the strip's artwork. */
+        .pti-no-header .poe2-nav {
+          display: block; height: auto; max-width: 1520px; margin: 0 auto; padding: 0;
+          background-image: none;
+        }
+        .pti-no-header .poe2-nav > .poe2-nav__breadcrumbs { margin-top: 0; }
+        .pti-no-header .trade__main .top:has(> .search-panel) { margin-top: -11px; }
+
+        /* All tabs on the left, the first two under shorter names. The site
+           keeps writing the long ones, so they are only covered up. */
+        .pti-no-header .trade__navigation { justify-content: flex-start; }
+        .pti-no-header .trade__navigation .menu-search > a > span,
+        .pti-no-header .trade__navigation .menu-exchange > a > span { font-size: 0; }
+        .pti-no-header .trade__navigation .menu-search > a > span::after,
+        .pti-no-header .trade__navigation .menu-exchange > a > span::after {
+          content: 'Search'; font-size: var(--font-size-lg, 18px);
+        }
+        .pti-no-header .trade__navigation .menu-exchange > a > span::after { content: 'Bulk'; }
+        /* The site shows this list back to front. Its styles load after ours,
+           so the selector has to outrank the one used there. */
+        .pti-no-header .trade__navigation > ul.account {
+          flex-direction: row; margin-left: 10px; padding-left: 18px;
+          background: linear-gradient(180deg, transparent, #c3ac7f 25%, #c3ac7f 75%, transparent)
+            no-repeat left center / 1px 24px;
+        }
+        .pti-no-header .trade__navigation .menu-settings { order: 1; }
+        .pti-no-header .trade__navigation .menu-about { order: 2; }
+      }
+      /* With enough room for a long account name, the account links join the
+         tabs, and the strip moves to the very top. */
+      @media (min-width: 1200px) {
+        .pti-no-header .account-bar {
+          position: absolute; left: 0; right: 0; z-index: 3;
+          max-width: 1520px; min-height: 0; margin: 0 auto;
+          background: none; pointer-events: none;
+        }
+        .pti-no-header .account-bar .account-bar__container { margin: 0 80px; }
+        .pti-no-header .account-bar .account-bar__container > :not(.account-bar__spacer) {
+          pointer-events: auto;
+        }
+        .pti-no-header .account-bar .account-bar__spacer::after { display: none; }
+      }`;
 
   (function injectStyle() {
     const style = document.createElement('style');
@@ -2313,6 +2374,11 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     addMirroredButton(right, SITE_BUTTONS.filters, 'Show Filters', {});
     addMirroredButton(right, SITE_BUTTONS.search, 'Search', { useSkin: true });
 
+    if (IS_POE2_SITE) {
+      addHeaderButton(right);
+      applyHeader(true);
+    }
+
     addRarityMirror(rarity, { label: 'Rarity', filterTitle: 'Item Rarity' });
 
     addPinnedFilters(fields, bar);
@@ -2326,6 +2392,54 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
 
     activeUI = { bar, controls };
     if (DEBUG) console.log('[PTI/tab] mount complete, activeUI set:', activeUI);
+  }
+
+  // --- Site header ---------------------------------------------------------
+
+  // pathofexile2.com spends some 170px on its logo and main menu. A button in
+  // the bar hides them along with everything else above the search but the
+  // account links and the tabs of the trade page, which share one strip.
+  const HEADER_STORAGE_KEY = 'pti-header-hidden';
+  let headerHidden = false;
+  try {
+    headerHidden = localStorage.getItem(HEADER_STORAGE_KEY) === '1';
+  } catch (error) {
+    if (DEBUG) console.log('[PTI/header] storage not readable:', error);
+  }
+
+  // Only ever hidden together with a visible bar: without its button there
+  // would be no way to get the header back.
+  function applyHeader(barVisible) {
+    document.documentElement.classList.toggle('pti-no-header', barVisible && headerHidden);
+  }
+
+  function addHeaderButton(slot) {
+    if (!document.querySelector('.poe2-nav')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pti-header-btn';
+
+    const update = () => {
+      button.title = headerHidden ? 'Show the site header' : 'Hide the site header';
+      button.setAttribute('aria-label', button.title);
+      button.innerHTML =
+        '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">' +
+        (headerHidden
+          ? '<path d="M14 2 9.5 6.5M9.5 2.5v4h4M2 14l4.5-4.5M6.5 13.5v-4h-4"/>'
+          : '<path d="M9.5 6.5 14 2M10 2h4v4M6.5 9.5 2 14M6 14H2v-4"/>') + '</svg>';
+    };
+    button.addEventListener('click', () => {
+      headerHidden = !headerHidden;
+      try {
+        localStorage.setItem(HEADER_STORAGE_KEY, headerHidden ? '1' : '0');
+      } catch (error) {
+        console.warn('[PTI] header setting could not be stored:', error);
+      }
+      update();
+      applyHeader(true);
+    });
+    update();
+    slot.appendChild(button);
   }
 
   // Rebuilds the mirror UI only if the previous one went stale (its
@@ -2355,6 +2469,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     wasActive = active;
 
     if (!active) {
+      applyHeader(false);
       if (activeUI) {
         activeUI.bar.style.display = 'none';
         if (HIDE_CONTROLS) clipControls(activeUI.controls, false);
@@ -2369,6 +2484,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         return;
       }
       activeUI.bar.style.display = 'flex';
+      applyHeader(true);
       if (HIDE_CONTROLS) clipControls(activeUI.controls, true);
       if (DEBUG) console.log('[PTI] search tab active:', active);
     });
