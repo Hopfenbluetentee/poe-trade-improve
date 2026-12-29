@@ -127,7 +127,12 @@ function changesSince(tag) {
     const pulls = api(`${API}/commits/${sha}/pulls`, '--jq',
       '.[] | select(.merged_at) | [.number, .head.ref, .title] | @json')
       .split('\n').filter(Boolean).map((line) => JSON.parse(line));
-    if (!pulls.length) return [`- ${git('log', '-1', '--format=%s', sha)}`];
+    if (!pulls.length) {
+      // GitHub needs a moment to link a commit to its pull request, and the
+      // release commit is only seconds old at this point
+      const subject = git('log', '-1', '--format=%s', sha);
+      return /^Release \d+(\.\d+)+( \(#\d+\))?$/.test(subject) ? [] : [`- ${subject}`];
+    }
     return pulls.filter(([, ref]) => !ref.startsWith('release/'))
       .map(([number, , title]) => `- ${title} (#${number})`);
   });
