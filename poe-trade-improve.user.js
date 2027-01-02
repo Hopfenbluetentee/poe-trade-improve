@@ -545,6 +545,11 @@
         font-size: 12px; font-family: inherit; cursor: pointer;
       }
       .pti-tier select:disabled { opacity: .6; cursor: default; }
+      .pti-range {
+        display: block; box-sizing: border-box; width: 140px; height: 30px; padding: 0 8px;
+        color: #a38d6d; font-size: 12px; line-height: 30px; text-align: center;
+        overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      }
       /* Pins: one next to each filter's title in the site's own form, where
          the title leaves 12px free, and one in the caption in the bar, which
          shows up under the pointer. */
@@ -2053,6 +2058,370 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     "Your Heavy Stun buildup empties #% faster": [["Shield|Targe|Crest Shield|Tower Shield",[[30,40,65,"Amanamu"]]]]
   };
 
+  // Jewels have no tiers: text of the mod: [[lowest roll, highest roll], ...]
+  const POE2_JEWELS = {
+    "# to Maximum Rage": [[1,2]],
+    "#% Surpassing Chance to create an additional Fissure": [[6,10]],
+    "#% Surpassing chance to Pierce a target": [[12,18]],
+    "#% Surpassing chance to extract an additional Impale": [[6,10]],
+    "#% faster Curse Activation": [[8,8]],
+    "#% faster start of Energy Shield Recharge": [[10,15]],
+    "#% increased Accuracy Rating": [[6,9]],
+    "#% increased Accuracy Rating with Bows": [[8,12]],
+    "#% increased Area of Effect": [[4,6]],
+    "#% increased Area of Effect of Curses": [[8,12]],
+    "#% increased Armour": [[12,18]],
+    "#% increased Armour Break Duration": [[12,18]],
+    "#% increased Armour, Evasion and Energy Shield from Equipped Shield": [[20,30]],
+    "#% increased Attack Damage": [[8,12]],
+    "#% increased Attack Speed": [[2,4]],
+    "#% increased Bleeding Duration": [[6,9]],
+    "#% increased Blind Effect": [[6,9]],
+    "#% increased Block chance": [[4,6]],
+    "#% increased Cast Speed": [[2,4]],
+    "#% increased Chaos Damage": [[8,12]],
+    "#% increased Charm Charges gained": [[8,12]],
+    "#% increased Charm Effect Duration": [[8,12]],
+    "#% increased Chill Duration on Enemies": [[16,24]],
+    "#% increased Cold Damage": [[8,12]],
+    "#% increased Cooldown Recovery Rate": [[3,5]],
+    "#% increased Cooldown Recovery Rate for throwing Traps": [[6,10]],
+    "#% increased Critical Damage Bonus": [[12,18]],
+    "#% increased Crossbow Reload speed": [[10,15]],
+    "#% increased Curse Duration": [[16,24]],
+    "#% increased Curse Magnitudes": [[2,4]],
+    "#% increased Damage against Enemies with Fully Broken Armour": [[16,24]],
+    "#% increased Damage if you have Consumed a Corpse Recently": [[12,18]],
+    "#% increased Damage while Shapeshifted": [[5,15]],
+    "#% increased Damage while you have an active Charm": [[12,18]],
+    "#% increased Damage with Ambushing Skills": [[10,15]],
+    "#% increased Damage with Bows": [[9,12]],
+    "#% increased Damage with Crossbows": [[9,12]],
+    "#% increased Damage with Daggers": [[9,12]],
+    "#% increased Damage with Hits against Rare and Unique Enemies": [[12,18]],
+    "#% increased Damage with Maces": [[9,12]],
+    "#% increased Damage with Plant Skills": [[5,15]],
+    "#% increased Damage with Quarterstaves": [[9,12]],
+    "#% increased Damage with Spears": [[9,12]],
+    "#% increased Damage with Swords": [[9,12]],
+    "#% increased Damage with Warcries": [[12,18]],
+    "#% increased Duration of Damaging Ailments on Enemies": [[6,9]],
+    "#% increased Duration of Ignite, Shock and Chill on Enemies": [[6,9]],
+    "#% increased Effect of Notable Passive Skills in Radius": [[16,24]],
+    "#% increased Effect of Small Passive Skills in Radius": [[-25,-25],[16,24]],
+    "#% increased Effect of your Mark Skills": [[4,8]],
+    "#% increased Elemental Ailment Threshold": [[12,18]],
+    "#% increased Elemental Damage": [[8,12]],
+    "#% increased Energy Shield from Equipped Focus": [[32,48]],
+    "#% increased Evasion Rating": [[12,18]],
+    "#% increased Fire Damage": [[8,12]],
+    "#% increased Flammability Magnitude": [[12,18]],
+    "#% increased Flask Charges gained": [[6,9]],
+    "#% increased Flask Effect Duration": [[6,9]],
+    "#% increased Freeze Buildup": [[12,18]],
+    "#% increased Freeze Buildup with Quarterstaves": [[12,18]],
+    "#% increased Freeze Threshold": [[20,30]],
+    "#% increased Global Physical Damage": [[8,12]],
+    "#% increased Glory generation for Banner Skills": [[14,21]],
+    "#% increased Hazard Damage": [[12,18]],
+    "#% increased Ignite Magnitude": [[8,12]],
+    "#% increased Impale Magnitude": [[8,12]],
+    "#% increased Knockback Distance": [[8,12]],
+    "#% increased Life Flask Charges gained": [[12,18]],
+    "#% increased Life Recovery from Flasks": [[8,12]],
+    "#% increased Life Regeneration rate": [[6,9]],
+    "#% increased Lightning Damage": [[8,12]],
+    "#% increased Magnitude of Ailments you inflict": [[8,12]],
+    "#% increased Magnitude of Bleeding you inflict": [[8,12]],
+    "#% increased Magnitude of Damaging Ailments you inflict with Critical Hits": [[12,18]],
+    "#% increased Magnitude of Poison you inflict": [[8,12]],
+    "#% increased Magnitude of Shock you inflict": [[10,15]],
+    "#% increased Mana Flask Charges gained": [[12,18]],
+    "#% increased Mana Recovery from Flasks": [[8,12]],
+    "#% increased Mana Regeneration Rate": [[8,12]],
+    "#% increased Melee Damage": [[8,12]],
+    "#% increased Melee Damage if you've dealt a Projectile Attack Hit in the past eight seconds": [[12,18]],
+    "#% increased Movement Speed": [[1,2]],
+    "#% increased Parried Debuff Duration": [[10,15]],
+    "#% increased Parry Damage": [[16,24]],
+    "#% increased Pin Buildup": [[12,18]],
+    "#% increased Poison Duration": [[6,9]],
+    "#% increased Presence Area of Effect": [[16,24]],
+    "#% increased Projectile Damage": [[8,12]],
+    "#% increased Projectile Damage if you've dealt a Melee Hit in the past eight seconds": [[12,18]],
+    "#% increased Projectile Speed": [[4,8]],
+    "#% increased Sand Disk Travel Distance": [[4,6]],
+    "#% increased Shade duration": [[10,15]],
+    "#% increased Shock Duration": [[16,24]],
+    "#% increased Skill Effect Duration": [[6,9]],
+    "#% increased Slowing Potency of Debuffs on You": [[-6,-6]],
+    "#% increased Spell Damage": [[8,12]],
+    "#% increased Stun Buildup": [[12,18]],
+    "#% increased Stun Buildup with Maces": [[16,24]],
+    "#% increased Stun Threshold": [[9,12]],
+    "#% increased Stun Threshold if you haven't been Stunned Recently": [[16,24]],
+    "#% increased Stun Threshold while Parrying": [[16,24]],
+    "#% increased Thorns damage": [[12,18]],
+    "#% increased Totem Damage": [[12,16]],
+    "#% increased Totem Life": [[12,18]],
+    "#% increased Totem Placement speed": [[12,18]],
+    "#% increased Trap Damage": [[9,12]],
+    "#% increased Warcry Cooldown Recovery Rate": [[8,12]],
+    "#% increased Warcry Speed": [[12,18]],
+    "#% increased Withered Magnitude": [[6,9]],
+    "#% increased amount of Life Leeched": [[8,12]],
+    "#% increased amount of Mana Leeched": [[8,12]],
+    "#% increased bonuses gained from Equipped Quiver": [[4,6]],
+    "#% increased chance to Shock": [[12,18]],
+    "#% increased chance to inflict Ailments": [[8,12]],
+    "#% increased maximum Energy Shield": [[12,18]],
+    "#% of Damage is taken from Mana before Life": [[6,6]],
+    "#% of Damage taken Recouped as Life": [[2,3]],
+    "#% of Skill Mana Costs Converted to Life Costs": [[4,6]],
+    "#% to Maximum Cold Resistance": [[1,1]],
+    "#% to Maximum Fire Resistance": [[1,1]],
+    "#% to Maximum Lightning Resistance": [[1,1]],
+    "Add #% of maximum Energy Shield to your Ailment Threshold": [[8,12]],
+    "Add #% of maximum Energy Shield to your Stun Threshold": [[8,12]],
+    "Banner Skills have #% increased Area of Effect": [[9,12]],
+    "Banner Skills have #% increased Duration": [[16,24]],
+    "Break #% increased Armour": [[8,12]],
+    "Companions deal #% increased Damage": [[12,18]],
+    "Companions have #% increased maximum Life": [[12,18]],
+    "Damage Penetrates #% Cold Resistance": [[6,9]],
+    "Damage Penetrates #% Fire Resistance": [[6,9]],
+    "Damage Penetrates #% Lightning Resistance": [[6,9]],
+    "Damaging Ailments deal damage #% faster": [[4,6]],
+    "Debuffs on you expire #% faster": [[6,9]],
+    "Empowered Attacks deal #% increased Damage": [[12,18]],
+    "Fragment Skills deal #% increased Damage": [[10,15]],
+    "Gain # Rage on Melee Hit": [[1,1]],
+    "Gain # Rage when Hit by an Enemy": [[1,3]],
+    "Hazards have #% Surpassing Chance to Rearm": [[4,6]],
+    "Herald Skills deal #% increased Damage": [[16,24]],
+    "Mark Skills have #% increased Skill Effect Duration": [[20,30]],
+    "Mark Skills have #% increased Use Speed": [[8,12]],
+    "Meta Skills gain #% increased Energy": [[4,8]],
+    "Minions deal #% increased Damage": [[8,12]],
+    "Minions have #% additional Physical Damage Reduction": [[9,12]],
+    "Minions have #% increased Area of Effect": [[5,8]],
+    "Minions have #% increased Attack and Cast Speed": [[2,4]],
+    "Minions have #% increased Critical Damage Bonus": [[16,24]],
+    "Minions have #% increased maximum Life": [[8,12]],
+    "Minions have #% to Chaos Resistance": [[8,12]],
+    "Minions have #% to all Elemental Resistances": [[6,9]],
+    "Notable Passive Skills in Radius also grant # to Maximum Rage": [[1,1]],
+    "Notable Passive Skills in Radius also grant #% Surpassing Chance to create an additional Fissure": [[3,4]],
+    "Notable Passive Skills in Radius also grant #% Surpassing chance to Pierce a target": [[6,9]],
+    "Notable Passive Skills in Radius also grant #% Surpassing chance to extract an additional Impale": [[3,4]],
+    "Notable Passive Skills in Radius also grant #% faster start of Energy Shield Recharge": [[5,7]],
+    "Notable Passive Skills in Radius also grant #% increased Area of Effect": [[2,3]],
+    "Notable Passive Skills in Radius also grant #% increased Area of Effect of Curses": [[4,6]],
+    "Notable Passive Skills in Radius also grant #% increased Armour Break Duration": [[6,9]],
+    "Notable Passive Skills in Radius also grant #% increased Armour, Evasion and Energy Shield from Equipped Shield": [[9,14]],
+    "Notable Passive Skills in Radius also grant #% increased Attack Speed": [[1,2]],
+    "Notable Passive Skills in Radius also grant #% increased Bleeding Duration": [[4,6]],
+    "Notable Passive Skills in Radius also grant #% increased Blind Effect": [[3,5]],
+    "Notable Passive Skills in Radius also grant #% increased Block chance": [[1,3]],
+    "Notable Passive Skills in Radius also grant #% increased Cast Speed": [[1,2]],
+    "Notable Passive Skills in Radius also grant #% increased Charm Charges gained": [[4,6]],
+    "Notable Passive Skills in Radius also grant #% increased Chill Duration on Enemies": [[8,12]],
+    "Notable Passive Skills in Radius also grant #% increased Cooldown Recovery Rate": [[1,3]],
+    "Notable Passive Skills in Radius also grant #% increased Cooldown Recovery Rate for throwing Traps": [[3,4]],
+    "Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus": [[6,9]],
+    "Notable Passive Skills in Radius also grant #% increased Crossbow Reload speed": [[5,7]],
+    "Notable Passive Skills in Radius also grant #% increased Curse Magnitudes": [[1,1]],
+    "Notable Passive Skills in Radius also grant #% increased Duration of Damaging Ailments on Enemies": [[4,5]],
+    "Notable Passive Skills in Radius also grant #% increased Duration of Ignite, Shock and Chill on Enemies": [[3,5]],
+    "Notable Passive Skills in Radius also grant #% increased Effect of your Mark Skills": [[2,3]],
+    "Notable Passive Skills in Radius also grant #% increased Energy Shield from Equipped Focus": [[16,24]],
+    "Notable Passive Skills in Radius also grant #% increased Flask Charges gained": [[3,5]],
+    "Notable Passive Skills in Radius also grant #% increased Freeze Buildup": [[6,9]],
+    "Notable Passive Skills in Radius also grant #% increased Freeze Buildup with Quarterstaves": [[6,9]],
+    "Notable Passive Skills in Radius also grant #% increased Glory generation for Banner Skills": [[8,12]],
+    "Notable Passive Skills in Radius also grant #% increased Ignite Magnitude": [[4,6]],
+    "Notable Passive Skills in Radius also grant #% increased Knockback Distance": [[4,6]],
+    "Notable Passive Skills in Radius also grant #% increased Life Flask Charges gained": [[6,9]],
+    "Notable Passive Skills in Radius also grant #% increased Life Regeneration rate": [[3,5]],
+    "Notable Passive Skills in Radius also grant #% increased Magnitude of Ailments you inflict": [[4,6]],
+    "Notable Passive Skills in Radius also grant #% increased Magnitude of Bleeding you inflict": [[4,6]],
+    "Notable Passive Skills in Radius also grant #% increased Magnitude of Damaging Ailments you inflict with Critical Hits": [[6,9]],
+    "Notable Passive Skills in Radius also grant #% increased Magnitude of Poison you inflict": [[4,6]],
+    "Notable Passive Skills in Radius also grant #% increased Magnitude of Shock you inflict": [[5,7]],
+    "Notable Passive Skills in Radius also grant #% increased Mana Flask Charges gained": [[6,9]],
+    "Notable Passive Skills in Radius also grant #% increased Movement Speed": [[1,1]],
+    "Notable Passive Skills in Radius also grant #% increased Parried Debuff Duration": [[6,9]],
+    "Notable Passive Skills in Radius also grant #% increased Pin Buildup": [[6,9]],
+    "Notable Passive Skills in Radius also grant #% increased Poison Duration": [[4,6]],
+    "Notable Passive Skills in Radius also grant #% increased Presence Area of Effect": [[8,12]],
+    "Notable Passive Skills in Radius also grant #% increased Projectile Speed": [[2,3]],
+    "Notable Passive Skills in Radius also grant #% increased Sand Disk Travel Distance": [[3,4]],
+    "Notable Passive Skills in Radius also grant #% increased Skill Effect Duration": [[3,5]],
+    "Notable Passive Skills in Radius also grant #% increased Slowing Potency of Debuffs on You": [[-2,-5]],
+    "Notable Passive Skills in Radius also grant #% increased Stun Buildup": [[6,9]],
+    "Notable Passive Skills in Radius also grant #% increased Stun Buildup with Maces": [[8,12]],
+    "Notable Passive Skills in Radius also grant #% increased Stun Threshold while Parrying": [[8,12]],
+    "Notable Passive Skills in Radius also grant #% increased Warcry Cooldown Recovery Rate": [[4,6]],
+    "Notable Passive Skills in Radius also grant #% increased Withered Magnitude": [[3,5]],
+    "Notable Passive Skills in Radius also grant #% increased bonuses gained from Equipped Quiver": [[2,3]],
+    "Notable Passive Skills in Radius also grant #% increased chance to inflict Ailments": [[4,6]],
+    "Notable Passive Skills in Radius also grant #% of Damage is taken from Mana before Life": [[1,1]],
+    "Notable Passive Skills in Radius also grant #% of Damage taken Recouped as Life": [[1,1]],
+    "Notable Passive Skills in Radius also grant #% of Skill Mana Costs Converted to Life Costs": [[2,3]],
+    "Notable Passive Skills in Radius also grant Damaging Ailments deal damage #% faster": [[2,3]],
+    "Notable Passive Skills in Radius also grant Debuffs on you expire #% faster": [[3,5]],
+    "Notable Passive Skills in Radius also grant Gain # Rage on Melee Hit": [[1,1]],
+    "Notable Passive Skills in Radius also grant Gain # Rage when Hit by an Enemy": [[1,2]],
+    "Notable Passive Skills in Radius also grant Hazards have #% Surpassing Chance to Rearm": [[3,5]],
+    "Notable Passive Skills in Radius also grant Meta Skills gain #% increased Energy": [[2,4]],
+    "Notable Passive Skills in Radius also grant Minions have #% increased Area of Effect": [[3,5]],
+    "Notable Passive Skills in Radius also grant Minions have #% increased Attack and Cast Speed": [[1,2]],
+    "Notable Passive Skills in Radius also grant Minions have #% increased Critical Damage Bonus": [[8,12]],
+    "Notable Passive Skills in Radius also grant Minions have #% increased Critical Hit Chance": [[6,9]],
+    "Notable Passive Skills in Radius also grant Offering Skills have #% increased Duration": [[8,12]],
+    "Notable Passive Skills in Radius also grant Projectiles have #% chance for an additional Projectile when Forking": [[5,7]],
+    "Notable Passive Skills in Radius also grant Projectiles have #% chance to Chain an additional time from terrain": [[1,2]],
+    "Notable Passive Skills in Radius also grant Recover #% of maximum Life on Kill": [[1,1]],
+    "Notable Passive Skills in Radius also grant Recover #% of maximum Mana on Kill": [[1,1]],
+    "Notable Passive Skills in Radius also grant Sand Disks have #% increased Area of Effect": [[3,4]],
+    "Offering Skills have #% increased Duration": [[16,24]],
+    "Offerings have #% increased Maximum Life": [[16,24]],
+    "Projectiles have #% chance for an additional Projectile when Forking": [[10,15]],
+    "Projectiles have #% chance to Chain an additional time from terrain": [[3,5]],
+    "Recover #% of maximum Life on Kill": [[1,2]],
+    "Recover #% of maximum Mana on Kill (Jewel)": [[1,2]],
+    "Sand Disks have #% increased Area of Effect": [[4,6]],
+    "Shades have #% increased maximum Life": [[10,15]],
+    "Small Passive Skills in Radius also grant #% increased Accuracy Rating": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Accuracy Rating with Bows": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Armour": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Attack Damage": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Chaos Damage": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Charm Effect Duration": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Cold Damage": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Curse Duration": [[2,4]],
+    "Small Passive Skills in Radius also grant #% increased Damage against Enemies with Fully Broken Armour": [[3,4]],
+    "Small Passive Skills in Radius also grant #% increased Damage if you have Consumed a Corpse Recently": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Damage while Shapeshifted": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Damage while you have an active Charm": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Damage with Ambushing Skills": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Damage with Bows": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Damage with Crossbows": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Damage with Daggers": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Damage with Hits against Rare and Unique Enemies": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Damage with Maces": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Damage with Plant Skills": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Damage with Quarterstaves": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Damage with Spears": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Damage with Swords": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Damage with Warcries": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Elemental Ailment Threshold": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Elemental Damage": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Evasion Rating": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Fire Damage": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Flammability Magnitude": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Flask Effect Duration": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Freeze Threshold": [[2,4]],
+    "Small Passive Skills in Radius also grant #% increased Global Physical Damage": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Hazard Damage": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Impale Magnitude": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Life Recovery from Flasks": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Lightning Damage": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Mana Recovery from Flasks": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Mana Regeneration Rate": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Melee Damage": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Melee Damage if you've dealt a Projectile Attack Hit in the past eight seconds": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Parry Damage": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Projectile Damage": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Projectile Damage if you've dealt a Melee Hit in the past eight seconds": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Shade duration": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Shock Duration": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Spell Damage": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Stun Threshold": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Stun Threshold if you haven't been Stunned Recently": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Thorns damage": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Totem Damage": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Totem Life": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Totem Placement speed": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased Trap Damage": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased Warcry Speed": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased amount of Life Leeched": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased amount of Mana Leeched": [[1,2]],
+    "Small Passive Skills in Radius also grant #% increased chance to Shock": [[2,3]],
+    "Small Passive Skills in Radius also grant #% increased maximum Energy Shield": [[2,3]],
+    "Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Ailment Threshold": [[1,2]],
+    "Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Stun Threshold": [[1,2]],
+    "Small Passive Skills in Radius also grant Banner Skills have #% increased Area of Effect": [[2,3]],
+    "Small Passive Skills in Radius also grant Banner Skills have #% increased Duration": [[3,4]],
+    "Small Passive Skills in Radius also grant Break #% increased Armour": [[1,2]],
+    "Small Passive Skills in Radius also grant Companions deal #% increased Damage": [[2,3]],
+    "Small Passive Skills in Radius also grant Companions have #% increased maximum Life": [[2,3]],
+    "Small Passive Skills in Radius also grant Damage Penetrates #% Cold Resistance": [[1,2]],
+    "Small Passive Skills in Radius also grant Damage Penetrates #% Fire Resistance": [[1,2]],
+    "Small Passive Skills in Radius also grant Damage Penetrates #% Lightning Resistance": [[1,2]],
+    "Small Passive Skills in Radius also grant Empowered Attacks deal #% increased Damage": [[2,3]],
+    "Small Passive Skills in Radius also grant Fragment Skills deal #% increased Damage": [[2,3]],
+    "Small Passive Skills in Radius also grant Herald Skills deal #% increased Damage": [[2,4]],
+    "Small Passive Skills in Radius also grant Mark Skills have #% increased Skill Effect Duration": [[3,4]],
+    "Small Passive Skills in Radius also grant Mark Skills have #% increased Use Speed": [[2,3]],
+    "Small Passive Skills in Radius also grant Minions deal #% increased Damage": [[1,2]],
+    "Small Passive Skills in Radius also grant Minions have #% additional Physical Damage Reduction": [[1,2]],
+    "Small Passive Skills in Radius also grant Minions have #% increased maximum Life": [[1,2]],
+    "Small Passive Skills in Radius also grant Minions have #% to Chaos Resistance": [[1,2]],
+    "Small Passive Skills in Radius also grant Minions have #% to all Elemental Resistances": [[1,2]],
+    "Small Passive Skills in Radius also grant Offerings have #% increased Maximum Life": [[2,3]],
+    "Small Passive Skills in Radius also grant Shades have #% increased maximum Life": [[2,3]],
+    "Small Passive Skills in Radius also grant Triggered Spells deal #% increased Spell Damage": [[2,3]],
+    "Triggered Spells deal #% increased Spell Damage": [[12,16]],
+    "You can apply # Maximum Impales on targets": [[1,2]]
+  };
+  const POE2_JEWELS_DESECRATED = {
+    "#% increased Armour": [[5,10]],
+    "#% increased Attack Damage": [[4,8]],
+    "#% increased Chaos Damage": [[4,8]],
+    "#% increased Cold Damage": [[4,8]],
+    "#% increased Damage with Warcries": [[5,10]],
+    "#% increased Dexterity": [[1,2]],
+    "#% increased Elemental Damage": [[4,8]],
+    "#% increased Evasion Rating": [[5,10]],
+    "#% increased Exposure Effect": [[4,8]],
+    "#% increased Fire Damage": [[4,8]],
+    "#% increased Global Physical Damage": [[4,8]],
+    "#% increased Intelligence": [[1,2]],
+    "#% increased Lightning Damage": [[4,8]],
+    "#% increased Magnitude of Abyssal Wasting you inflict": [[10,20]],
+    "#% increased Magnitude of Ailments you inflict": [[4,8]],
+    "#% increased Presence Area of Effect": [[8,15]],
+    "#% increased Spell Damage": [[4,8]],
+    "#% increased Strength": [[1,2]],
+    "#% increased Thorns damage": [[4,8]],
+    "#% increased Totem Damage": [[4,8]],
+    "#% increased Warcry Buff Effect": [[4,8]],
+    "#% increased Withered Magnitude": [[3,6]],
+    "#% increased maximum Energy Shield": [[5,10]],
+    "Aura Skills have #% increased Magnitudes": [[2,4]],
+    "Break #% increased Armour": [[4,8]],
+    "Companions deal #% increased Damage": [[5,10]],
+    "Companions have #% increased maximum Life": [[5,10]],
+    "Damage Penetrates #% Cold Resistance": [[4,7]],
+    "Damage Penetrates #% Fire Resistance": [[4,7]],
+    "Damage Penetrates #% Lightning Resistance": [[4,7]],
+    "Minions deal #% increased Damage": [[4,8]],
+    "Minions have #% increased maximum Life": [[4,8]],
+    "Notable Passive Skills in Radius also grant #% increased Global Armour, Evasion and Energy Shield": [[2,3]],
+    "Notable Passive Skills in Radius also grant #% increased Mana Cost Efficiency": [[2,3]],
+    "Notable Passive Skills in Radius also grant #% increased maximum Life": [[1,1]],
+    "Notable Passive Skills in Radius also grant #% increased maximum Mana": [[1,1]],
+    "Notable Passive Skills in Radius also grant #% of Damage is taken from Mana before Life": [[1,1]],
+    "Notable Passive Skills in Radius also grant #% of Damage taken Recouped as Life": [[1,1]],
+    "Notable Passive Skills in Radius also grant #% of Damage taken Recouped as Mana": [[1,1]],
+    "Notable Passive Skills in Radius also grant Charms gain # charge per Second": [[0.1,0.1]],
+    "Notable Passive Skills in Radius also grant Hits have #% increased Critical Hit Chance against you": [[-3,-5]],
+    "Notable Passive Skills in Radius also grant Life Flasks gain # charges per Second": [[0.1,0.1]],
+    "Notable Passive Skills in Radius also grant Mana Flasks gain # charges per Second": [[0.1,0.1]],
+    "Notable Passive Skills in Radius also grant Regenerate #% of maximum Life per second": [[0.1,0.15]]
+  };
+
   // "One-Handed Mace" and "One Hand Mace" are the same thing
   const categoryKey = (category) =>
     category.toLowerCase().replace(/handed/g, 'hand').replace(/[^a-z]/g, '');
@@ -2084,13 +2453,40 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     'mutate-type-desecrated': desecratedByMod
   };
 
-  function tiersOf(filter, category) {
+  // Same for jewels, which have ranges instead of tiers
+  const readRanges = (table) =>
+    new Map(Object.entries(table).map(([text, ranges]) => [modKey(text), ranges]));
+  const jewelsByMod = readRanges(POE2_JEWELS);
+  const desecratedJewelsByMod = new Map(jewelsByMod);
+  for (const [mod, own] of readRanges(POE2_JEWELS_DESECRATED)) {
+    const ranges = [...(jewelsByMod.get(mod) || []), ...own]
+      .filter((range, index, all) =>
+        all.findIndex(other => other.join() === range.join()) === index)
+      .sort((a, b) => a[0] - b[0]);
+    desecratedJewelsByMod.set(mod, ranges);
+  }
+  const RANGES_BY_TYPE = {
+    'mutate-type-explicit': jewelsByMod,
+    'mutate-type-fractured': jewelsByMod,
+    'mutate-type-desecrated': desecratedJewelsByMod
+  };
+  const JEWEL_CATEGORIES = ['jewel', 'anyjewel'];
+
+  const rangeText = (low, high) => low === high ? String(low)
+    : `${low}${low < 0 ? ' to ' : '\u2013'}${high}`;
+
+  // The key of the mod in a row, looked up in the table for its type
+  function lookUpMod(filter, tables) {
     const type = filter.querySelector(':scope > .filter-body > .filter-title > .mutate-type');
-    const name = type && [...type.classList].find(entry => TIERS_BY_TYPE[entry]);
+    const name = type && [...type.classList].find(entry => tables[entry]);
     if (!name) return null;
     const text = [...type.parentElement.childNodes]
       .filter(node => node !== type).map(node => node.textContent).join('');
-    const byCategory = TIERS_BY_TYPE[name].get(modKey(text));
+    return tables[name].get(modKey(text)) || null;
+  }
+
+  function tiersOf(filter, category) {
+    const byCategory = lookUpMod(filter, TIERS_BY_TYPE);
     return (byCategory && byCategory.get(categoryKey(category))) || null;
   }
 
@@ -2121,13 +2517,39 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     return cell;
   }
 
+  // What the mod can roll on a jewel, in the place of the tiers
+  function updateRange(filter, min, category) {
+    const ranges = min && JEWEL_CATEGORIES.includes(categoryKey(category)) &&
+      lookUpMod(filter, RANGES_BY_TYPE);
+    let label = filter.querySelector('.pti-range');
+    if (!ranges) {
+      if (label) label.parentElement.remove();
+      return;
+    }
+    if (!label) {
+      const cell = document.createElement('span');
+      cell.className = 'pti-tier';
+      label = document.createElement('span');
+      label.className = 'pti-range';
+      cell.appendChild(label);
+      min.before(cell);
+    }
+    const text = ranges.map(([low, high]) => rangeText(low, high)).join(' / ');
+    if (label.textContent !== text) {
+      label.textContent = text;
+      label.title = `Possible values on a jewel: ${text}`;
+    }
+  }
+
   function addTierSelects() {
     const shown = new WeakMap(); // select -> the tiers it lists
 
     const update = (filter, category) => {
       const min = filter.querySelector('input.minmax');
+      updateRange(filter, min, category);
       const tiers = min && tiersOf(filter, category);
-      let cell = filter.querySelector('.pti-tier');
+      const existing = filter.querySelector('.pti-tier select');
+      let cell = existing && existing.parentElement;
       if (!tiers) {
         if (cell) cell.remove();
         return;
@@ -2144,7 +2566,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
       if (shown.get(select) !== tiers) {
         shown.set(select, tiers);
         select.replaceChildren(new Option('Tier', ''), ...tiers.map(([low, high, level, lord], index) => {
-          const range = low === high ? low : `${low}${negative ? ' to ' : '\u2013'}${high}`;
+          const range = rangeText(low, high);
           const option = new Option(`${lord || `T${index + 1}`} (${range})`, String(low));
           option.title = `Item level ${level} and up`;
           return option;

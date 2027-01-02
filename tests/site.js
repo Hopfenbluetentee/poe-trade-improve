@@ -17,7 +17,7 @@ const RARITIES = ['Any', 'Normal', 'Magic', 'Rare', 'Unique', 'Any Non-Unique'];
 
 const LONG_TIP = 'Includes base value, local modifiers, and maximum quality';
 const CATEGORIES = ['Any', 'Any Weapon', 'Claw', 'Any Dagger', 'Bow', 'Any Armour',
-  'Body Armour', 'Boots', 'Ring', 'Belt', 'Map', 'Map Fragment'];
+  'Body Armour', 'Boots', 'Ring', 'Belt', 'Jewel', 'Map', 'Map Fragment'];
 // The real ones go up to 2700 entries, of which the site shows 500 at a time
 const UNIQUES = ['Any', ...Array.from({ length: 1400 }, (_, i) => `Unique ${i + 1}`)];
 

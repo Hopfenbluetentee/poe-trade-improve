@@ -44,6 +44,9 @@ values on the trade site. There a tier sets the maximum instead: T2 is -30 and l
 Desecrated mods list the same tiers, plus the mods only desecration can add. Those have
 one tier each, shown under the name of their Abyssal lord, such as `Kurgal (30–40)`.
 
+Jewels have no tiers. With the category Jewel, the values the mod can roll are shown in
+the same place, such as `6–9`. Several ranges mean that several mods share that text.
+
 Broad categories like Any Armour, mods with two values (`Adds # to #`) and anything but
 explicit, fractured and desecrated mods have no dropdown.
 

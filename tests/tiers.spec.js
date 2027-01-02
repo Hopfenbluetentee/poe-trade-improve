@@ -130,6 +130,33 @@ for (const [name, config] of Object.entries(SITES)) {
       expect(site.errors).toEqual([]);
     });
 
+    test('shows the possible values on a jewel', async ({ page }) => {
+      const site = await openSite(page, config);
+      const chaos = '#% increased Chaos Damage';
+      const range = (index) => row(page, index).locator('.pti-range');
+      await site.pick('Item Category', 'Jewel');
+      await site.set({ stats: [stat('#% increased Accuracy Rating'), stat(chaos), stat(chaos, 'desecrated'),
+        stat('#% increased Slowing Potency of Debuffs on You'), stat(chaos, 'implicit'), stat(LIFE)] });
+
+      await expect(range(0)).toHaveText('6–9');
+      await expect(range(1)).toHaveText('8–12');
+      await expect(range(2)).toHaveText('4–8 / 8–12');
+      await expect(range(3)).toHaveText('-6');
+      await expect(page.locator('.pti-tier')).toHaveCount(4);
+      await expect(page.locator('.pti-tier select')).toHaveCount(0);
+
+      // From ranges to tiers and back
+      await site.pick('Item Category', 'Ring');
+      await expect(tiers(page, 1).nth(1)).toHaveText('T1 (35–40)');
+      await expect(page.locator('.pti-range')).toHaveCount(0);
+      await site.pick('Item Category', 'Jewel');
+      await expect(range(1)).toHaveText('8–12');
+      await expect(page.locator('.pti-tier select')).toHaveCount(0);
+      await page.evaluate(() => window.site.stats.splice(0, 1));
+      await expect(range(0)).toHaveText('8–12');
+      expect(site.errors).toEqual([]);
+    });
+
     test('a reused row gets the tiers of its new mod', async ({ page }) => {
       const site = await openSite(page, config);
       await site.pick('Item Category', 'Boots');

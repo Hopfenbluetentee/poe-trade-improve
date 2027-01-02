@@ -31,7 +31,7 @@ const CATEGORIES = {
   'Boots': 'Boots', 'Quiver': 'Quiver', 'Buckler': 'Buckler',
   'Targe': ['Shield', 'Targe'], 'Crest Shield': ['Shield', 'Crest Shield'],
   'Tower Shield': ['Shield', 'Tower Shield'],
-  'Focus': 'Focus', 'Amulet': 'Amulet', 'Belt': 'Belt', 'Ring': 'Ring'
+  'Jewel': 'Jewel', 'Focus': 'Focus', 'Amulet': 'Amulet', 'Belt': 'Belt', 'Ring': 'Ring'
 };
 
 async function load(path) {
@@ -153,6 +153,27 @@ function readDesecrated(lua, tagSets, texts, skipped) {
   return byText;
 }
 
+// Mods of jewels have no tiers, so all there is to know is what they can roll.
+// That makes mods with several stats usable too: each stat has its own range.
+function readJewels(mods, tagSets, texts, skipped) {
+  const byText = {}; // text -> [[min, max]]
+  for (const mod of mods) {
+    if (!canRoll(mod, tagSets.Jewel)) continue;
+    for (const { hash, lines } of mod.stats) {
+      const text = texts[hash];
+      const values = text ? text.split('#').length - 1 : 0;
+      if (text && !values) { skipped['no value'].add(text); continue; }
+      if (values > 1 || lines.length !== 1) { skipped['several values'].add(text || lines.join(' / ')); continue; }
+      const range = text && rangeOf(lines[0], text);
+      if (!range) { skipped['other wording'].add(`${lines[0]}  <>  ${text}`); continue; }
+      const ranges = byText[text] ??= [];
+      if (!ranges.some((other) => other.join() === range.join())) ranges.push(range);
+    }
+  }
+  return Object.keys(byText).sort().map((text) =>
+    `    ${JSON.stringify(text)}: ${JSON.stringify(byText[text].sort((a, b) => a[0] - b[0]))}`);
+}
+
 // One line per mod; categories with the same tiers share an entry.
 function toRow(text, categories) {
   const shared = new Map();
@@ -171,11 +192,13 @@ function replaceTable(source, name, rows) {
 }
 
 async function main() {
-  const [modLua, desecratedLua, queryLua, ...bases] = await Promise.all([
-    load('ModItem.lua'), load('ModVeiled.lua'), load('QueryMods.lua'),
+  const [modLua, desecratedLua, jewelLua, queryLua, jewelBases, ...bases] = await Promise.all([
+    load('ModItem.lua'), load('ModVeiled.lua'), load('ModJewel.lua'), load('QueryMods.lua'),
+    load('Bases/jewel.lua'),
     ...BASE_FILES.map((name) => load(`Bases/${name}.lua`))
   ]);
   const tagSets = readBases(bases);
+  const jewelTags = readBases([jewelBases]);
   const texts = readStatTexts(queryLua);
   const skipped = { 'no value': new Set(), 'several stats': new Set(), 'several values': new Set(), 'other wording': new Set(), ambiguous: new Set() };
   const incomplete = new Set(); // missing some tiers, so the rest would be numbered wrongly
@@ -218,14 +241,24 @@ async function main() {
   const desecrated = readDesecrated(desecratedLua, tagSets, texts, skipped);
   const desecratedRows = Object.keys(desecrated).sort().map((text) => toRow(text, desecrated[text]));
 
+  const jewelRows = readJewels(readMods(jewelLua), jewelTags, texts, skipped);
+  const jewelDesecratedRows = readJewels(
+    readMods(desecratedLua).filter(({ id }) => id.startsWith('AbyssMod')), jewelTags, texts, skipped);
+
   for (const [reason, entries] of Object.entries(skipped)) {
     console.log(`left out, ${reason}: ${entries.size}`);
     if (process.argv.includes('--verbose')) entries.forEach((entry) => console.log(`    ${entry}`));
   }
   const source = fs.readFileSync(TARGET, 'utf8');
-  fs.writeFileSync(TARGET, replaceTable(
-    replaceTable(source, 'POE2_TIERS', rows), 'POE2_DESECRATED', desecratedRows));
-  console.log(`${rows.length} mods and ${desecratedRows.length} desecrated ones written`);
+  const tables = {
+    POE2_TIERS: rows,
+    POE2_DESECRATED: desecratedRows,
+    POE2_JEWELS: jewelRows,
+    POE2_JEWELS_DESECRATED: jewelDesecratedRows
+  };
+  fs.writeFileSync(TARGET, Object.entries(tables).reduce(
+    (text, [name, lines]) => replaceTable(text, name, lines), source));
+  for (const [name, lines] of Object.entries(tables)) console.log(`${name}: ${lines.length} mods written`);
 }
 
 main().catch((error) => { console.error(error); process.exit(1); });

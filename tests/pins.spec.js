@@ -45,7 +45,7 @@ for (const [name, config] of Object.entries(SITES)) {
       const rows = page.locator('#pti-bar .pti-list.is-open [role=option]');
 
       await input.click();
-      await expect(rows).toHaveCount(12);
+      await expect(rows).toHaveCount(13);
       await input.fill('map');
       await expect(rows).toHaveText(['Map', 'Map Fragment']);
       await rows.nth(1).click();
@@ -89,7 +89,7 @@ for (const [name, config] of Object.entries(SITES)) {
       const input = site.field('Item Category').locator('input');
       const rows = page.locator('#pti-bar .pti-list.is-open [role=option]');
       await input.click();
-      await expect(rows).toHaveCount(12);
+      await expect(rows).toHaveCount(13);
       await input.pressSequentially('claw');
       await expect(rows).toHaveText(['Claw']);
       await input.press('Enter');
