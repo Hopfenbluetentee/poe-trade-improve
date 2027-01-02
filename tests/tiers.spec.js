@@ -76,6 +76,32 @@ for (const [name, config] of Object.entries(SITES)) {
       expect(site.errors).toEqual([]);
     });
 
+    test('a reduced mod listed as increased sets a negative maximum', async ({ page }) => {
+      const site = await openSite(page, config);
+      const mod = stat('#% increased Attribute Requirements');
+      await site.pick('Item Category', 'Boots');
+      await site.set({ stats: [{ ...mod, min: -40 }] });
+      const select = row(page, 0).locator('select');
+      await expect(tiers(page, 0)).toHaveText(
+        ['Tier', 'T1 (-35)', 'T2 (-30)', 'T3 (-25)', 'T4 (-20)', 'T5 (-15)']);
+
+      await select.selectOption({ label: 'T2 (-30)' });
+      expect(await limits(site, 0)).toEqual([-40, -30]);
+      await expect(select).toHaveValue('-30');
+      // Nothing is both -20 and more and -35 and less
+      await site.set({ stats: [{ ...mod, min: -20 }] });
+      await select.selectOption({ label: 'T1 (-35)' });
+      expect(await limits(site, 0)).toEqual([null, -35]);
+      await select.selectOption('');
+      expect(await limits(site, 0)).toEqual([null, null]);
+
+      // The row is reused for a mod where more is better
+      await site.set({ stats: [stat(LIFE)] });
+      await select.selectOption({ label: 'T2 (120–139)' });
+      expect(await limits(site, 0)).toEqual([120, null]);
+      expect(site.errors).toEqual([]);
+    });
+
     test('a reused row gets the tiers of its new mod', async ({ page }) => {
       const site = await openSite(page, config);
       await site.pick('Item Category', 'Boots');

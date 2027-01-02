@@ -32,6 +32,9 @@ T1 being the best. Choosing one sets the minimum to its lowest roll, so T2 finds
 better. The trade site compares the total of an item, so a hybrid mod on top can lift a
 lower tier into the results.
 
+"Reduced Attribute Requirements" is `#% increased Attribute Requirements` with negative
+values on the trade site. There a tier sets the maximum instead: T2 is -30 and lower.
+
 Broad categories like Any Armour, mods with two values (`Adds # to #`) and anything but
 explicit and fractured mods have no dropdown.
 

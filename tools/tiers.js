@@ -104,6 +104,14 @@ function readRange(line, text) {
   return match && [Number(match[1]), Number(match[2] ?? match[1])];
 }
 
+// The trade site lists some "reduced" mods as "increased" only and counts them
+// as negative: 35% reduced Attribute Requirements is -35% increased.
+function readNegatedRange(line, text) {
+  const opposite = line.replace(/\breduced\b/, 'increased');
+  const range = opposite !== line && readRange(opposite, text);
+  return range && range.map((value) => -value);
+}
+
 async function main() {
   const [modLua, queryLua, ...bases] = await Promise.all([
     load('ModItem.lua'), load('QueryMods.lua'),
@@ -122,7 +130,7 @@ async function main() {
     const { hash, lines: [line] } = mod.stats[0];
     const text = texts[hash];
     if (text && text.split('#').length !== 2) { skipped['several values'].add(text); continue; }
-    const range = text && readRange(line, text);
+    const range = text && (readRange(line, text) || readNegatedRange(line, text));
     if (!range) { skipped['other wording'].add(`${line}  <>  ${text}`); incomplete.add(hash); continue; }
     for (const category of categories) {
       (((found[hash] ??= {})[category] ??= {})[mod.group] ??= []).push([...range, mod.level]);

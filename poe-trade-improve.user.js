@@ -1673,6 +1673,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
   // Written by tools/tiers.js, not by hand:
   //   text of the mod: [[categories, [[lowest roll, highest roll, item level],
   //                                   ... best tier first]], ...]
+  // Rolls below zero are "reduced" mods that the site lists as "increased".
   const POE2_TIERS = {
     "# Life Regeneration per second": [["Helmet|Boots",[[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]],["Body Armour",[[33.1,36,81],[29.1,33,75],[23.1,29,68],[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]],["Amulet",[[29.1,33,75],[23.1,29,68],[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]],["Ring",[[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]],["Belt",[[23.1,29,68],[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]]],
     "# to Accuracy Rating": [["Helmet|Gloves|Quiver",[[451,550,76],[347,450,67],[237,346,58],[168,236,48],[124,167,36],[85,123,26],[61,84,18],[33,60,11],[11,32,1]]],["Body Armour|Amulet|Ring",[[347,450,67],[237,346,58],[168,236,48],[124,167,36],[85,123,26],[61,84,18],[33,60,11],[11,32,1]]]],
@@ -1720,6 +1721,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     "#% increased Armour, Evasion and Energy Shield": [["Helmet|Body Armour|Gloves|Boots",[[101,110,75],[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]]],
     "#% increased Attack Speed": [["Gloves|Quiver",[[14,16,60],[11,13,37],[8,10,22],[5,7,1]]]],
     "#% increased Attack Speed (Local)": [["One-Handed Axe|Two-Handed Axe|Claw|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[26,28,77],[23,25,60],[20,22,45],[17,19,37],[14,16,30],[11,13,22],[8,10,11],[5,7,1]]],["Bow|Crossbow",[[17,19,37],[14,16,30],[11,13,22],[8,10,11],[5,7,1]]]],
+    "#% increased Attribute Requirements": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Sceptre|Spear|Staff|One-Handed Sword|Two-Handed Sword|Wand|Helmet|Body Armour|Focus|Gloves|Boots|Buckler|Shield|Targe|Crest Shield|Tower Shield|Quarterstaff|Talisman",[[-35,-35,60],[-30,-30,52],[-25,-25,40],[-20,-20,32],[-15,-15,24]]]],
     "#% increased Block chance (Local)": [["Buckler|Shield|Targe|Crest Shield|Tower Shield",[[25,30,65],[20,24,33],[15,19,1]]]],
     "#% increased Cast Speed": [["Wand",[[28,30,80],[25,27,70],[22,24,60],[19,21,45],[16,18,30],[13,15,15],[9,12,1]]],["Focus",[[25,27,70],[22,24,60],[19,21,45],[16,18,30],[13,15,15],[9,12,1]]],["Staff",[[43,48,80],[38,42,70],[34,37,60],[29,33,45],[24,28,30],[19,23,15],[14,18,1]]],["Body Armour|Ring",[[19,20,60],[17,18,51],[15,16,35],[13,14,18],[9,12,1]]],["Amulet",[[21,24,66],[19,20,60],[17,18,51],[15,16,35],[13,14,18],[9,12,1]]]],
     "#% increased Cast Speed during any Mana Flask Effect": [["Belt",[[17,19,76],[14,16,59],[11,13,41],[8,10,22]]]],
@@ -1737,6 +1739,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     "#% increased Curse Magnitudes": [["Staff|Wand",[[19,25,75],[13,18,45]]],["Body Armour|Ring",[[10,12,77],[7,9,61],[4,6,47],[2,3,31]]]],
     "#% increased Damage with Bow Skills": [["Quiver",[[41,45,81],[36,40,60],[31,35,46],[26,30,33],[21,25,16],[11,20,1]]]],
     "#% increased Decay inflicted": [["Staff|Wand",[[41,57,75],[31,37,45]]]],
+    "#% increased Duration of Bleeding on You": [["Body Armour",[[-56,-60,76],[-51,-55,64],[-46,-50,50],[-41,-45,37],[-36,-40,21]]]],
     "#% increased Elemental Damage with Attacks": [["One-Handed Axe|Bow|Claw|Dagger|Flail|One-Handed Mace|Spear|One-Handed Sword",[[87,100,81],[73,86,60],[63,72,46],[53,62,33],[36,52,16],[19,35,4]]],["Two-Handed Axe|Crossbow|Two-Handed Mace|Two-Handed Sword|Quarterstaff|Talisman",[[120,139,81],[100,119,60],[86,99,46],[72,85,33],[48,71,16],[34,47,4]]]],
     "#% increased Energy Shield": [["Helmet|Focus|Gloves|Boots",[[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]],["Body Armour",[[101,110,75],[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]],["Shield|Tower Shield",[[101,110,75]]]],
     "#% increased Energy Shield Recharge Rate": [["Helmet|Gloves|Boots",[[16,19,48]]],["Body Armour|Focus|Shield|Crest Shield",[[24,27,81],[20,23,66],[16,19,48]]]],
@@ -1755,7 +1758,9 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     "#% increased Mana Cost Efficiency of Spells": [["Body Armour|Ring",[[23,26,77],[19,22,64],[16,18,53],[13,15,42],[10,12,29],[7,9,12]]]],
     "#% increased Mana Regeneration Rate": [["Sceptre|Wand|Body Armour|Focus|Amulet|Ring|Belt",[[60,69,79],[50,59,55],[40,49,42],[30,39,29],[20,29,18],[10,19,1]]],["Staff",[[90,104,79],[75,89,55],[60,74,42],[45,59,29],[30,44,18],[15,29,1]]]],
     "#% increased Movement Speed": [["Boots",[[35,35,82],[30,30,65],[25,25,46],[20,20,33],[15,15,16],[10,10,1]]]],
+    "#% increased Movement Speed Penalty from using Skills while moving": [["Bow|Crossbow|Spear",[[-10,-20,55]]]],
     "#% increased Physical Damage": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[170,179,82],[155,169,75],[135,154,60],[110,134,46],[85,109,33],[65,84,16],[50,64,8],[40,49,1]]]],
+    "#% increased Poison Duration on you": [["Body Armour",[[-56,-60,76],[-51,-55,64],[-46,-50,50],[-41,-45,37],[-36,-40,21]]]],
     "#% increased Presence Area of Effect": [["Sceptre",[[66,80,72],[56,65,56],[46,55,40],[36,45,23]]]],
     "#% increased Projectile Speed": [["Quiver",[[36,40,82],[31,35,55],[26,30,41],[18,25,27],[10,17,14]]]],
     "#% increased Rarity of Items found": [["Gloves|Boots",[[15,18,40],[11,14,24],[6,10,3]]]],
@@ -1857,20 +1862,28 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     return (byCategory && byCategory.get(categoryKey(category))) || null;
   }
 
+  // The field a tier goes into. Of values below zero the lower one is better,
+  // so there "this tier or better" is a maximum.
+  const tierLimit = (filter, negative) =>
+    filter.querySelectorAll('input.minmax')[negative ? 1 : 0];
+
   function createTierSelect(filter) {
     const cell = document.createElement('span');
     cell.className = 'pti-tier';
     const select = document.createElement('select');
     select.title = 'Lowest tier to search for';
     select.addEventListener('change', () => {
-      const [min, max] = filter.querySelectorAll('input.minmax');
-      if (!min) return;
+      const negative = cell.dataset.negative === 'true';
+      const limit = tierLimit(filter, negative);
+      if (!limit) return;
+      const other = tierLimit(filter, !negative);
       const value = select.value;
-      // No maximum: a better tier is always welcome. One that is already
-      // there and below the new minimum would leave nothing to find.
-      if (max && max.value !== '' && value !== '' &&
-        Number(max.value) < Number(value)) setInputValue(max, '');
-      setInputValue(min, value);
+      // No limit at the other end: a better tier is always welcome. One that
+      // is already there and excludes the new value would leave nothing to find.
+      if (other && other.value !== '' && value !== '' && (negative
+        ? Number(other.value) > Number(value)
+        : Number(other.value) < Number(value))) setInputValue(other, '');
+      setInputValue(limit, value);
     });
     cell.appendChild(select);
     return cell;
@@ -1892,19 +1905,23 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
         min.before(cell);
       }
 
+      const negative = tiers[0][0] < 0;
+      cell.dataset.negative = String(negative);
       const select = cell.firstChild;
       // The site reuses a row for the next mod when one is removed
       if (shown.get(select) !== tiers) {
         shown.set(select, tiers);
         select.replaceChildren(new Option('Tier', ''), ...tiers.map(([low, high, level], index) => {
-          const range = low === high ? low : `${low}\u2013${high}`;
+          const range = low === high ? low : `${low}${negative ? ' to ' : '\u2013'}${high}`;
           const option = new Option(`T${index + 1} (${range})`, String(low));
           option.title = `Item level ${level} and up`;
           return option;
         }));
       }
       if (select.disabled !== min.disabled) select.disabled = min.disabled;
-      const tier = min.value !== '' && tiers.find(([low]) => low === Number(min.value));
+      const limit = tierLimit(filter, negative);
+      const tier = limit && limit.value !== '' &&
+        tiers.find(([low]) => low === Number(limit.value));
       const value = tier ? String(tier[0]) : '';
       if (select.value !== value) select.value = value;
     };
