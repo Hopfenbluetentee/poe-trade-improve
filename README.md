@@ -43,12 +43,14 @@ values on the trade site. There a tier sets the maximum instead: T2 is -30 and l
 
 Desecrated mods list the same tiers, plus the mods only desecration can add. Those have
 one tier each, shown under the name of their Abyssal lord, such as `Kurgal (30–40)`.
+Crafted mods list what essences, alloys and the Genesis Tree can add, by source:
+`Greater (80–89)` is a Greater Essence, `Normal` one without a grade.
 
 Jewels have no tiers. With the category Jewel, the values the mod can roll are shown in
 the same place, such as `6–9`. Several ranges mean that several mods share that text.
 
 Broad categories like Any Armour, mods with two values (`Adds # to #`) and anything but
-explicit, fractured and desecrated mods have no dropdown.
+explicit, fractured, desecrated and crafted mods have no dropdown.
 
 ## Hiding the site header
 
@@ -130,7 +132,8 @@ a pull request, unless it should jump to a particular number. To undo a release,
 the change; that becomes a new version.
 
 The tiers come from [Path of Building](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)
-and are part of the script. After a game patch, `node tools/tiers.js` updates them.
+and are part of the script. After a game patch, `node tools/tiers.js` updates them. Which
+items an alloy works on is not in that data; new alloys have to be added in `tools/tiers.js`.
 
 Once a day, `tools/watch.js` checks that the site still has the images and class names
 the script relies on, and opens an issue if something is gone. It cannot see whether

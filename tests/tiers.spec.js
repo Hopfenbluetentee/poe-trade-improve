@@ -130,6 +130,25 @@ for (const [name, config] of Object.entries(SITES)) {
       expect(site.errors).toEqual([]);
     });
 
+    test('crafted mods list their sources', async ({ page }) => {
+      const site = await openSite(page, config);
+      await site.pick('Item Category', 'Boots');
+      await site.set({ stats: [stat('# to maximum Mana', 'crafted'), stat('# to Spirit', 'crafted'),
+        stat('# to Spirit'), stat('#% increased Accuracy Rating', 'crafted')] });
+      await expect(tiers(page, 0)).toHaveText(['Tier', 'Greater (80–89)', 'Normal (65–79)', 'Lesser (25–34)']);
+      await expect(tiers(page, 1)).toHaveText(['Tier', 'Mystic Alloy (10–15)']);
+      await expect(page.locator('.pti-tier')).toHaveCount(2);
+      await row(page, 0).locator('select').selectOption({ label: 'Normal (65–79)' });
+      expect(await limits(site, 0)).toEqual([65, null]);
+
+      // Liquid Emotions on jewels; they have nothing for accuracy
+      await site.pick('Item Category', 'Jewel');
+      await site.set({ stats: [stat('#% increased Armour', 'crafted'), stat('#% increased Accuracy Rating', 'crafted')] });
+      await expect(row(page, 0).locator('.pti-range')).toHaveText('12–18');
+      await expect(page.locator('.pti-tier')).toHaveCount(1);
+      expect(site.errors).toEqual([]);
+    });
+
     test('shows the possible values on a jewel', async ({ page }) => {
       const site = await openSite(page, config);
       const chaos = '#% increased Chaos Damage';
