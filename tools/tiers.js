@@ -366,7 +366,12 @@ async function main() {
   for (const text of Object.keys(byText).sort()) {
     const unique = {}; // category -> tiers
     for (const [category, lists] of Object.entries(byText[text])) {
-      if (lists.length > 1) { skipped.ambiguous.add(`${category}: ${text}`); continue; }
+      if (lists.length > 1) {
+        // Left empty, so that the script knows the mod is possible here
+        skipped.ambiguous.add(`${category}: ${text}`);
+        unique[category] = [];
+        continue;
+      }
       unique[category] = lists[0].sort((a, b) => b[2] - a[2] || b[0] - a[0]);
     }
     if (Object.keys(unique).length) rows.push(toRow(text, unique));

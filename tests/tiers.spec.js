@@ -136,8 +136,8 @@ for (const [name, config] of Object.entries(SITES)) {
       await site.set({ stats: [stat('# to maximum Mana', 'crafted'), stat('# to Spirit', 'crafted'),
         stat('# to Spirit'), stat('#% increased Accuracy Rating', 'crafted')] });
       await expect(tiers(page, 0)).toHaveText(['Tier', 'Greater (80–89)', 'Normal (65–79)', 'Lesser (25–34)']);
-      await expect(tiers(page, 1)).toHaveText(['Tier', 'Mystic Alloy (10–15)']);
-      await expect(page.locator('.pti-tier')).toHaveCount(2);
+      for (const index of [1, 2]) await expect(tiers(page, index)).toHaveText(['Tier', 'Mystic Alloy (10–15)']);
+      await expect(row(page, 3).locator('.pti-tier')).toHaveCount(0);
       await row(page, 0).locator('select').selectOption({ label: 'Normal (65–79)' });
       expect(await limits(site, 0)).toEqual([65, null]);
 
@@ -146,6 +146,25 @@ for (const [name, config] of Object.entries(SITES)) {
       await site.set({ stats: [stat('#% increased Armour', 'crafted'), stat('#% increased Accuracy Rating', 'crafted')] });
       await expect(row(page, 0).locator('.pti-range')).toHaveText('12–18');
       await expect(page.locator('.pti-tier')).toHaveCount(1);
+      expect(site.errors).toEqual([]);
+    });
+
+    test('explicit mods fall back to crafted values', async ({ page }) => {
+      const site = await openSite(page, config);
+      const critical = '#% increased Critical Damage Bonus';
+      await site.pick('Item Category', 'Gloves');
+      await site.set({ stats: [stat(critical), stat(critical, 'fractured'), stat(LIFE), stat('#% increased Rarity of Items found')] });
+      await expect(tiers(page, 0)).toHaveText(['Tier', 'Hysteria (25–29)']);
+      await expect(row(page, 1).locator('.pti-tier')).toHaveCount(0);
+      // Ordinary tiers win
+      await expect(tiers(page, 2).nth(1)).toHaveText('T1 (140–159)');
+      await expect(tiers(page, 3).nth(1)).toHaveText('T1 (15–18)');
+      await row(page, 0).locator('select').selectOption({ label: 'Hysteria (25–29)' });
+      expect(await limits(site, 0)).toEqual([25, null]);
+
+      // Possible the ordinary way, only with unclear tiers: nothing to show
+      await site.pick('Item Category', 'Ring');
+      await expect(row(page, 3).locator('.pti-tier')).toHaveCount(0);
       expect(site.errors).toEqual([]);
     });
 

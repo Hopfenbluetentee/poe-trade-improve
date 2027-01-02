@@ -44,7 +44,8 @@ values on the trade site. There a tier sets the maximum instead: T2 is -30 and l
 Desecrated mods list the same tiers, plus the mods only desecration can add. Those have
 one tier each, shown under the name of their Abyssal lord, such as `Kurgal (30–40)`.
 Crafted mods list what essences, alloys and the Genesis Tree can add, by source:
-`Greater (80–89)` is a Greater Essence, `Normal` one without a grade.
+`Greater (80–89)` is a Greater Essence, `Normal` one without a grade. An explicit mod shows
+these too if the category can only have it crafted, such as Critical Damage Bonus on Gloves.
 
 Jewels have no tiers. With the category Jewel, the values the mod can roll are shown in
 the same place, such as `6–9`. Several ranges mean that several mods share that text.

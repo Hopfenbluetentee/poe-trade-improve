@@ -1715,6 +1715,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
   // Written by tools/tiers.js, not by hand:
   //   text of the mod: [[categories, [[lowest roll, highest roll, item level],
   //                                   ... best tier first]], ...]
+  // An empty list is a mod whose tiers are not clear.
   // Rolls below zero are "reduced" mods that the site lists as "increased".
   const POE2_TIERS = {
     "# Life Regeneration per second": [["Helmet|Boots",[[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]],["Body Armour",[[33.1,36,81],[29.1,33,75],[23.1,29,68],[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]],["Amulet",[[29.1,33,75],[23.1,29,68],[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]],["Ring",[[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]],["Belt",[[23.1,29,68],[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]]],
@@ -1805,7 +1806,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     "#% increased Poison Duration on you": [["Body Armour",[[-56,-60,76],[-51,-55,64],[-46,-50,50],[-41,-45,37],[-36,-40,21]]]],
     "#% increased Presence Area of Effect": [["Sceptre",[[66,80,72],[56,65,56],[46,55,40],[36,45,23]]]],
     "#% increased Projectile Speed": [["Quiver",[[36,40,82],[31,35,55],[26,30,41],[18,25,27],[10,17,14]]]],
-    "#% increased Rarity of Items found": [["Gloves|Boots",[[15,18,40],[11,14,24],[6,10,3]]]],
+    "#% increased Rarity of Items found": [["Helmet|Body Armour|Amulet|Ring",[]],["Gloves|Boots",[[15,18,40],[11,14,24],[6,10,3]]]],
     "#% increased Spell Damage": [["Amulet",[[42,48,75],[35,41,60],[29,34,46],[24,28,33],[19,23,16],[14,18,1]]],["Body Armour|Ring",[[35,39,82],[30,34,71],[26,29,63],[22,25,55],[18,21,46],[14,17,31],[10,13,20],[6,9,9]]]],
     "#% increased Spell Damage during any Flask Effect": [["Belt",[[50,55,80],[44,49,67],[38,43,53],[32,37,39],[26,31,26],[20,25,12]]]],
     "#% increased Spirit": [["Sceptre",[[61,65,82],[56,60,75],[51,55,60],[45,50,46],[39,44,33],[33,38,16],[27,32,8],[20,26,1]]]],
@@ -2638,13 +2639,21 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     desecratedByMod.set(mod, merged);
   }
 
+  // Where an item cannot have a mod the ordinary way, but can have it crafted,
+  // the explicit mod lists the crafted values.
+  const craftedByMod = readTiers(POE2_CRAFTED);
+  const explicitByMod = new Map(tiersByMod);
+  for (const [mod, crafted] of craftedByMod) {
+    explicitByMod.set(mod, new Map([...crafted, ...(tiersByMod.get(mod) || [])]));
+  }
+
   // Fractured mods are ordinary ones that got locked. Implicits, runes and the
   // rest have values of their own.
   const TIERS_BY_TYPE = {
-    'mutate-type-explicit': tiersByMod,
+    'mutate-type-explicit': explicitByMod,
     'mutate-type-fractured': tiersByMod,
     'mutate-type-desecrated': desecratedByMod,
-    'mutate-type-crafted': readTiers(POE2_CRAFTED)
+    'mutate-type-crafted': craftedByMod
   };
 
   // Same for jewels, which have ranges instead of tiers
@@ -2659,11 +2668,12 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
       .sort((a, b) => a[0] - b[0]);
     desecratedJewelsByMod.set(mod, ranges);
   }
+  const craftedJewelsByMod = readRanges(POE2_JEWELS_CRAFTED);
   const RANGES_BY_TYPE = {
-    'mutate-type-explicit': jewelsByMod,
+    'mutate-type-explicit': new Map([...craftedJewelsByMod, ...jewelsByMod]),
     'mutate-type-fractured': jewelsByMod,
     'mutate-type-desecrated': desecratedJewelsByMod,
-    'mutate-type-crafted': readRanges(POE2_JEWELS_CRAFTED)
+    'mutate-type-crafted': craftedJewelsByMod
   };
   const JEWEL_CATEGORIES = ['jewel', 'anyjewel'];
 
@@ -2682,7 +2692,8 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
 
   function tiersOf(filter, category) {
     const byCategory = lookUpMod(filter, TIERS_BY_TYPE);
-    return (byCategory && byCategory.get(categoryKey(category))) || null;
+    const tiers = byCategory && byCategory.get(categoryKey(category));
+    return tiers && tiers.length ? tiers : null;
   }
 
   // The field a tier goes into. Of values below zero the lower one is better,
