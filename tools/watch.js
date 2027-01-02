@@ -31,6 +31,8 @@ const CLASS_NAMES = {
   'filter-title': 'finding filters by their title',
   'filter-tip': 'finding filters by their title',
   'mutate-type': 'choosing the tier of a mod',
+  'filter-padded': 'the tilde in Add Stat Filter',
+  'filter-select-mutate': 'the tilde in Add Stat Filter',
   'minmax': 'item level, quality and price fields',
   'multiselect__single': 'reading a dropdown',
   'multiselect__input': 'setting a dropdown',

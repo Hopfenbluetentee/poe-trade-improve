@@ -1665,6 +1665,43 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     }, 20000, 'pinnable-filters');
   }
 
+  // --- Adding a stat filter ------------------------------------------------
+
+  // With a tilde in front, the site finds mods that contain all the words, in
+  // any order. "+ Add Stat Filter" starts with one, the cursor behind it. The
+  // same kind of dropdown for changing a mod already added sits in no
+  // .filter-padded and keeps the text of that mod.
+  const STAT_SEARCH = '.filter-padded .filter-select-mutate .multiselect__input';
+
+  function addTildeToStatSearch() {
+    const isSearch = (element) => element instanceof Element && element.matches(STAT_SEARCH);
+
+    const onFocus = ({ target }) => {
+      if (!isSearch(target)) return;
+      // Opening the dropdown empties the field, so wait until it is open
+      setTimeout(() => {
+        if (document.activeElement !== target || target.value !== '') return;
+        setInputValue(target, '~');
+        target.setSelectionRange(1, 1);
+      }, 0);
+    };
+    // Whoever is used to typing the tilde should not end up with two. This
+    // runs before the site's own listener, which then reads the corrected text.
+    const onInput = ({ target }) => {
+      if (!isSearch(target) || !target.value.startsWith('~~')) return;
+      const caret = Math.max(1, target.selectionStart - 1);
+      target.value = target.value.slice(1);
+      target.setSelectionRange(caret, caret);
+    };
+
+    document.addEventListener('focusin', onFocus);
+    document.addEventListener('input', onInput, true);
+    registerDisposer(() => {
+      document.removeEventListener('focusin', onFocus);
+      document.removeEventListener('input', onInput, true);
+    });
+  }
+
   // --- Mod tiers -----------------------------------------------------------
 
   // PoE2 only. Once an item category is picked, the tiers a mod can have on it
@@ -2677,6 +2714,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     addRarityMirror(rarity, { label: 'Rarity', filterTitle: 'Item Rarity' });
 
     addPinnedFilters(fields, bar);
+    addTildeToStatSearch();
     if (IS_POE2) addTierSelects();
 
     addBuyoutMirror(price, {

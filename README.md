@@ -24,6 +24,12 @@ bar, socket colours, and trade and stat filters have no pin.
 Pins are stored in your browser, separately for PoE1 and PoE2, and separately for
 `pathofexile.com` and `pathofexile2.com`.
 
+## Searching for a mod
+
+`+ Add Stat Filter` starts with a `~`, the cursor behind it. With it, the site finds mods
+that contain all the words you type, in any order: `~life max` finds `# to maximum Life`.
+Delete it to search for the exact wording.
+
 ## Choosing a tier (PoE2)
 
 Pick an item category, such as Gloves, and add a mod, such as `# to maximum Life`: a

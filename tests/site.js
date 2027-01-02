@@ -152,6 +152,15 @@ const TEMPLATE = `
                   </template>
                 </span>
               </div>
+              <div class="filter filter-padded"><span class="filter-body">
+                <multiselect class="filter-select filter-select-mutate" :options="foundStats" :internal-search="false"
+                  :reset-after="true" :allow-empty="false" placeholder="+ Add Stat Filter" label="text" track-by="text"
+                  :disabled="live" @search-change="statSearch = $event" @select="addStat"></multiselect>
+              </span></div>
+              <div class="filter filter-padded"><span class="filter-body">
+                <multiselect class="filter-select filter-group-select" :options="[{ text: 'And' }]"
+                  placeholder="+ Add Stat Group" label="text" track-by="text"></multiselect>
+              </span></div>
             </div>
           </div></div>
         </div>
@@ -217,7 +226,7 @@ async function openSite(page, site, { open = true, script = SCRIPT, artwork, sea
       template,
       components: { multiselect: library.default || library },
       data: () => ({
-        open, tab: 'search', live: false, newSite: location.hostname === 'pathofexile2.com', clicks: [], opened: [], filters, stats: [],
+        open, tab: 'search', live: false, newSite: location.hostname === 'pathofexile2.com', clicks: [], opened: [], filters, stats: [], statSearch: '',
         groups: groups.map(({ title }) => ({ title })),
         off: Object.fromEntries(groups.map((g) => [g.title, !!g.off])),
         values: Object.fromEntries(filters.filter((f) => f.options)
@@ -225,7 +234,17 @@ async function openSite(page, site, { open = true, script = SCRIPT, artwork, sea
         ranges: Object.fromEntries(filters.filter((f) => f.range)
           .map((f) => [f.title, ['', '']]))
       }),
+      computed: {
+        // The site's search: a tilde looks for the words one by one
+        foundStats() {
+          const query = this.statSearch.toLowerCase().trim();
+          const words = query.startsWith('~') ? query.slice(1).split(' ') : [query];
+          return toOptions(['# to maximum Life', '#% increased maximum Life', '# to maximum Mana'])
+            .filter(({ text }) => words.every((word) => text.toLowerCase().includes(word)));
+        }
+      },
       methods: {
+        addStat({ text }) { this.stats.push({ type: 'explicit', text, min: null, max: null }); },
         // Takes a value over on change only, like the site
         setLimit(stat, end, { target }) { stat[end] = target.value === '' ? null : parseFloat(target.value); }
       }
