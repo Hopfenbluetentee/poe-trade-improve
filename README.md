@@ -41,8 +41,11 @@ lower tier into the results.
 "Reduced Attribute Requirements" is `#% increased Attribute Requirements` with negative
 values on the trade site. There a tier sets the maximum instead: T2 is -30 and lower.
 
+Desecrated mods list the same tiers, plus the mods only desecration can add. Those have
+one tier each, shown under the name of their Abyssal lord, such as `Kurgal (30–40)`.
+
 Broad categories like Any Armour, mods with two values (`Adds # to #`) and anything but
-explicit and fractured mods have no dropdown.
+explicit, fractured and desecrated mods have no dropdown.
 
 ## Hiding the site header
 

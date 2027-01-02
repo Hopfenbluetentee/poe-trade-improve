@@ -77,6 +77,7 @@ function readMods(lua) {
     const values = weights[2].match(/\d+/g) || [];
     mods.push({
       id,
+      affix: line.match(/affix = "(.*?)"/)?.[1] || '',
       group: line.match(/group = "(.*?)"/)[1],
       level: Number(line.match(/level = (\d+)/)[1]),
       weights: strings(weights[1]).map((tag, i) => [tag, Number(values[i])]),
@@ -112,14 +113,71 @@ function readNegatedRange(line, text) {
   return range && range.map((value) => -value);
 }
 
+// The hash already says that both mean the same mod, so "2 Uses" may be listed
+// as "# Use". Only the direction has to agree.
+function readLooseRange(line, text) {
+  const direction = (words) => (words.match(/\b(increased|reduced|more|less)\b/g) || []).join();
+  const numbers = line.match(/\d[\d.]*(-\d[\d.]*)?/g) || [];
+  if (numbers.length !== 1 || /\d/.test(text) || direction(line) !== direction(text)) return null;
+  const [low, high = low] = numbers[0].split('-').map(Number);
+  return [low, high];
+}
+
+const rangeOf = (line, text) =>
+  readRange(line, text) || readNegatedRange(line, text) || readLooseRange(line, text);
+
+// The mods only desecration can add, named after one of three Abyssal lords.
+// Each has a single tier, so the name is kept instead of numbering them.
+function readDesecrated(lua, tagSets, texts, skipped) {
+  const byText = {}; // text -> category -> [[min, max, level, lord]]
+  for (const mod of readMods(lua)) {
+    const lord = mod.affix.match(/Ulaman|Amanamu|Kurgal/)?.[0];
+    if (!mod.id.startsWith('AbyssMod') || !lord) continue;
+    const categories = Object.keys(tagSets).filter((c) => canRoll(mod, tagSets[c]));
+    if (!categories.length) continue;
+    if (mod.stats.length !== 1 || mod.stats[0].lines.length !== 1) { skipped['several stats'].add(mod.id); continue; }
+    const { hash, lines: [line] } = mod.stats[0];
+    const text = texts[hash];
+    const values = text ? text.split('#').length - 1 : 0;
+    if (text && !values) { skipped['no value'].add(text); continue; }
+    if (values > 1) { skipped['several values'].add(text); continue; }
+    const range = text && rangeOf(line, text);
+    if (!range) { skipped['other wording'].add(`${line}  <>  ${text}`); continue; }
+    for (const category of categories) {
+      const tiers = (byText[text] ??= {})[category] ??= [];
+      const tier = [...range, mod.level, lord];
+      // Some are in the data twice, once for each half of the item types
+      if (!tiers.some((other) => other.join() === tier.join())) tiers.push(tier);
+    }
+  }
+  return byText;
+}
+
+// One line per mod; categories with the same tiers share an entry.
+function toRow(text, categories) {
+  const shared = new Map();
+  for (const [category, tiers] of Object.entries(categories)) {
+    const key = JSON.stringify(tiers);
+    shared.set(key, [...(shared.get(key) || []), category]);
+  }
+  const entries = [...shared].map(([tiers, names]) => `[${JSON.stringify(names.join('|'))},${tiers}]`);
+  return `    ${JSON.stringify(text)}: [${entries.join(',')}]`;
+}
+
+function replaceTable(source, name, rows) {
+  const block = new RegExp(`(  const ${name} = \\{\n)((?: {4}.*\n)*)(  \\};\n)`);
+  if (!block.test(source)) throw new Error(`${name} not found in the script`);
+  return source.replace(block, (_, start, old, end) => `${start}${rows.join(',\n')}\n${end}`);
+}
+
 async function main() {
-  const [modLua, queryLua, ...bases] = await Promise.all([
-    load('ModItem.lua'), load('QueryMods.lua'),
+  const [modLua, desecratedLua, queryLua, ...bases] = await Promise.all([
+    load('ModItem.lua'), load('ModVeiled.lua'), load('QueryMods.lua'),
     ...BASE_FILES.map((name) => load(`Bases/${name}.lua`))
   ]);
   const tagSets = readBases(bases);
   const texts = readStatTexts(queryLua);
-  const skipped = { 'several stats': new Set(), 'several values': new Set(), 'other wording': new Set(), ambiguous: new Set() };
+  const skipped = { 'no value': new Set(), 'several stats': new Set(), 'several values': new Set(), 'other wording': new Set(), ambiguous: new Set() };
   const incomplete = new Set(); // missing some tiers, so the rest would be numbered wrongly
   const found = {};             // hash -> category -> mod group -> [[min, max, level]]
 
@@ -130,7 +188,7 @@ async function main() {
     const { hash, lines: [line] } = mod.stats[0];
     const text = texts[hash];
     if (text && text.split('#').length !== 2) { skipped['several values'].add(text); continue; }
-    const range = text && (readRange(line, text) || readNegatedRange(line, text));
+    const range = text && rangeOf(line, text);
     if (!range) { skipped['other wording'].add(`${line}  <>  ${text}`); incomplete.add(hash); continue; }
     for (const category of categories) {
       (((found[hash] ??= {})[category] ??= {})[mod.group] ??= []).push([...range, mod.level]);
@@ -149,26 +207,25 @@ async function main() {
 
   const rows = [];
   for (const text of Object.keys(byText).sort()) {
-    const shared = new Map(); // tiers -> categories that have them
+    const unique = {}; // category -> tiers
     for (const [category, lists] of Object.entries(byText[text])) {
       if (lists.length > 1) { skipped.ambiguous.add(`${category}: ${text}`); continue; }
-      const key = JSON.stringify(lists[0].sort((a, b) => b[2] - a[2] || b[0] - a[0]));
-      shared.set(key, [...(shared.get(key) || []), category]);
+      unique[category] = lists[0].sort((a, b) => b[2] - a[2] || b[0] - a[0]);
     }
-    if (!shared.size) continue;
-    const entries = [...shared].map(([tiers, categories]) => `[${JSON.stringify(categories.join('|'))},${tiers}]`);
-    rows.push(`    ${JSON.stringify(text)}: [${entries.join(',')}]`);
+    if (Object.keys(unique).length) rows.push(toRow(text, unique));
   }
+
+  const desecrated = readDesecrated(desecratedLua, tagSets, texts, skipped);
+  const desecratedRows = Object.keys(desecrated).sort().map((text) => toRow(text, desecrated[text]));
 
   for (const [reason, entries] of Object.entries(skipped)) {
     console.log(`left out, ${reason}: ${entries.size}`);
     if (process.argv.includes('--verbose')) entries.forEach((entry) => console.log(`    ${entry}`));
   }
   const source = fs.readFileSync(TARGET, 'utf8');
-  const block = /(  const POE2_TIERS = \{\n)((?: {4}.*\n)*)(  \};\n)/;
-  if (!block.test(source)) throw new Error('POE2_TIERS not found in the script');
-  fs.writeFileSync(TARGET, source.replace(block, (_, start, old, end) => `${start}${rows.join(',\n')}\n${end}`));
-  console.log(`${rows.length} mods written`);
+  fs.writeFileSync(TARGET, replaceTable(
+    replaceTable(source, 'POE2_TIERS', rows), 'POE2_DESECRATED', desecratedRows));
+  console.log(`${rows.length} mods and ${desecratedRows.length} desecrated ones written`);
 }
 
 main().catch((error) => { console.error(error); process.exit(1); });

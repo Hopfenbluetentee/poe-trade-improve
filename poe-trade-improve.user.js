@@ -540,7 +540,7 @@
       /* A cell of its own between a mod and its min/max fields */
       .pti-tier { display: table-cell; width: 1%; padding-right: 3px; vertical-align: top; }
       .pti-tier select {
-        display: block; box-sizing: border-box; width: 116px; height: 30px; margin: 0; padding: 0 4px;
+        display: block; box-sizing: border-box; width: 140px; height: 30px; margin: 0; padding: 0 4px;
         border: 1px solid #4a3f2f; border-radius: 0; background: #1b1813; color: #e0d6c0;
         font-size: 12px; font-family: inherit; cursor: pointer;
       }
@@ -1853,6 +1853,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     "Gain Deflection Rating equal to #% of Evasion Rating": [["Helmet|Gloves|Boots",[[21,23,66],[18,20,48],[15,17,36],[12,14,16],[8,11,1]]],["Body Armour|Buckler|Shield|Targe",[[24,26,81],[21,23,66],[18,20,48],[15,17,36],[12,14,16],[8,11,1]]]],
     "Generate # Glory when you kill an enemy": [["One-Handed Mace|Two-Handed Mace|One-Handed Sword|Two-Handed Sword|Talisman",[[2,2,75],[1,1,45]]]],
     "Grants # Life per Enemy Hit": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[5,5,40],[4,4,30],[3,3,20],[2,2,8]]]],
+    "Grenade Skills have +# Cooldown Use": [["Crossbow",[[3,3,81],[2,2,72],[1,1,65]]]],
     "Hits against you have #% reduced Critical Damage Bonus": [["Shield|Targe",[[48,54,81],[42,47,69],[35,41,58],[28,34,45],[21,27,33]]]],
     "Leech #% of Physical Attack Damage as Life": [["Body Armour|Ring",[[7,7.9,38],[6,6.9,21]]],["Gloves",[[9,9.9,65],[8,8.9,54],[7,7.9,38],[6,6.9,21]]]],
     "Leech #% of Physical Attack Damage as Mana": [["Body Armour|Ring",[[6,6.9,38],[5,5.9,21]]],["Gloves",[[8,8.9,65],[7,7.9,54],[6,6.9,38],[5,5.9,21]]]],
@@ -1876,6 +1877,182 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     "Spells have #% increased Cooldown Recovery Rate": [["Belt",[[21,25,74],[16,20,59],[11,15,41],[6,10,28],[2,4,12]]]]
   };
 
+  // The mods only desecration adds, by the same tool. Each has one tier, listed
+  // as [lowest roll, highest roll, item level, Abyssal lord].
+  const POE2_DESECRATED = {
+    "# Mana gained when you Block": [["Buckler|Shield|Targe|Crest Shield|Tower Shield",[[6,12,65,"Kurgal"]]]],
+    "# metre to Dodge Roll distance": [["Boots",[[0.1,0.2,65,"Amanamu"]]]],
+    "# metres to Melee Strike Range with Daggers": [["Dagger",[[0.1,0.3,65,"Ulaman"]]]],
+    "# to Ballista Totem Limit": [["Crossbow",[[1,1,65,"Ulaman"]]]],
+    "# to Buried Blade Limit": [["One-Handed Sword",[[1,3,65,"Kurgal"]]],["Two-Handed Sword",[[2,4,65,"Kurgal"]]]],
+    "# to Dexterity and Intelligence": [["Helmet|Body Armour|Focus|Gloves|Boots|Buckler|Shield|Targe|Crest Shield|Tower Shield|Amulet|Ring|Belt",[[9,15,65,"Kurgal"]]]],
+    "# to Level of all Minion Skills": [["Focus",[[1,1,65,"Amanamu"]]]],
+    "# to Level of all Skills": [["Amulet",[[1,1,65,"Ulaman"]]]],
+    "# to Maximum Darkness": [["Dagger",[[4,8,65,"Ulaman"]]]],
+    "# to Shade Limit": [["Dagger",[[1,1,65,"Kurgal"]]]],
+    "# to Spirit": [["Staff",[[35,50,65,"Amanamu"]]]],
+    "# to Strength and Dexterity": [["Helmet|Body Armour|Focus|Gloves|Boots|Buckler|Shield|Targe|Crest Shield|Tower Shield|Amulet|Ring|Belt",[[9,15,65,"Ulaman"]]]],
+    "# to Strength and Intelligence": [["Helmet|Body Armour|Focus|Gloves|Boots|Buckler|Shield|Targe|Crest Shield|Tower Shield|Amulet|Ring|Belt",[[9,15,65,"Amanamu"]]]],
+    "# to maximum number of Elemental Infusions": [["Staff",[[1,2,65,"Kurgal"]]]],
+    "# to maximum number of Summoned Totems which cast Spells": [["Focus",[[1,1,65,"Ulaman"]]]],
+    "# to maximum number of Summoned Totems which use Melee Attacks": [["One-Handed Mace|Two-Handed Mace|Talisman",[[1,1,65,"Ulaman"]]]],
+    "#% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock": [["One-Handed Mace",[[14,20,65,"Amanamu"]]],["Two-Handed Mace",[[20,27,65,"Amanamu"]]]],
+    "#% Surpassing chance to Pierce a target": [["Bow|Spear",[[40,60,65,"Amanamu"]]]],
+    "#% chance for Charms you use to not consume Charges": [["Belt",[[10,18,65,"Amanamu"]]]],
+    "#% chance for Flasks you use to not consume Charges": [["Belt",[[10,18,65,"Ulaman"],[10,15,65,"Kurgal"]]]],
+    "#% chance for Skills to retain 40% of Glory on use": [["Amulet",[[20,30,65,"Ulaman"]]]],
+    "#% chance for Spell Skills to fire 2 additional Projectiles": [["Focus",[[10,16,65,"Ulaman"]]],["Staff",[[25,35,65,"Ulaman"]]]],
+    "#% chance to Gain Arcane Surge when you deal a Critical Hit": [["Gloves",[[10,15,65,"Kurgal"]]]],
+    "#% chance to build an additional Combo on Hit": [["Quarterstaff",[[25,40,65,"Amanamu"]]]],
+    "#% chance to create an additional Remnant": [["Dagger",[[10,20,65,"Amanamu"]]]],
+    "#% chance when you Reload a Crossbow to be immediate": [["Crossbow",[[15,20,65,"Kurgal"]]]],
+    "#% faster Curse Activation": [["Focus",[[10,20,65,"Amanamu"]]]],
+    "#% increased Archon Buff duration": [["Staff",[[25,35,65,"Amanamu"]]]],
+    "#% increased Area of Effect for Attacks": [["Bow|Spear",[[12,23,65,"Amanamu"]]]],
+    "#% increased Area of Effect of Curses": [["Gloves",[[12,20,65,"Amanamu"]]]],
+    "#% increased Armour from Equipped Body Armour": [["Amulet",[[35,50,65,"Amanamu"]]]],
+    "#% increased Attack Damage while Surrounded": [["One-Handed Sword",[[60,79,65,"Amanamu"]]],["Two-Handed Sword",[[86,99,65,"Amanamu"]]]],
+    "#% increased Attack Damage while on Low Life": [["Body Armour|Amulet|Ring",[[15,25,65,"Ulaman"]]]],
+    "#% increased Cast Speed for each different Non-Instant Spell you've Cast Recently": [["Wand",[[3,5,65,"Kurgal"]]]],
+    "#% increased Cast Speed when on Full Life": [["Gloves",[[8,15,65,"Kurgal"]]]],
+    "#% increased Cast Speed when on Low Life": [["Staff",[[30,40,65,"Ulaman"]]]],
+    "#% increased Cast Speed while on Full Mana": [["Wand",[[26,36,65,"Kurgal"]]]],
+    "#% increased Cooldown Recovery Rate": [["Body Armour|Amulet|Ring",[[8,12,65,"Kurgal"]]]],
+    "#% increased Cost Efficiency of Attacks": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[8,15,65,"Kurgal"]]]],
+    "#% increased Critical Damage Bonus": [["Helmet",[[13,20,65,"Ulaman"]]]],
+    "#% increased Critical Hit Chance against Marked Enemies": [["Talisman",[[39,51,65,"Kurgal"]]]],
+    "#% increased Curse Magnitudes": [["Focus",[[8,16,65,"Amanamu"]]]],
+    "#% increased Damage against Enemies with Fully Broken Armour": [["One-Handed Mace",[[41,59,65,"Amanamu"]]],["Two-Handed Mace",[[86,99,65,"Amanamu"]]]],
+    "#% increased Damage if you have used a skill from Ready Stance Recently": [["One-Handed Sword",[[60,79,65,"Ulaman"]]],["Two-Handed Sword",[[86,99,65,"Ulaman"]]]],
+    "#% increased Damage over Time": [["Wand",[[74,89,65,"Ulaman"]]]],
+    "#% increased Damage while at least 5 Buried Blades are in your Presence": [["One-Handed Sword",[[60,79,65,"Kurgal"]]],["Two-Handed Sword",[[86,99,65,"Kurgal"]]]],
+    "#% increased Damage while you have a Totem": [["One-Handed Mace",[[41,59,65,"Ulaman"]]],["Two-Handed Mace|Talisman",[[86,99,65,"Ulaman"]]]],
+    "#% increased Damage with Ambushing Skills": [["Dagger",[[60,79,65,"Ulaman"]]]],
+    "#% increased Deflection Rating": [["Amulet",[[10,20,65,"Ulaman"]]]],
+    "#% increased Duration of Bleeding on You": [["Boots|Belt",[[-20,-30,65,"Kurgal"]]]],
+    "#% increased Duration of Damaging Ailments on Enemies": [["One-Handed Sword",[[12,22,65,"Ulaman"]]],["Two-Handed Sword",[[20,30,65,"Ulaman"]]]],
+    "#% increased Elemental Damage": [["Wand",[[74,89,65,"Amanamu"]]]],
+    "#% increased Energy Shield Recharge Rate if you've Blocked Recently": [["Shield|Crest Shield|Tower Shield",[[40,50,65,"Kurgal"]]]],
+    "#% increased Energy Shield from Equipped Body Armour": [["Amulet",[[35,50,65,"Kurgal"]]]],
+    "#% increased Evasion Rating from Equipped Body Armour": [["Amulet",[[35,50,65,"Ulaman"]]]],
+    "#% increased Exposure Effect": [["Body Armour|Amulet|Ring",[[10,15,65,"Kurgal"]]]],
+    "#% increased Freeze Buildup if you've consumed an Power Charge Recently": [["Body Armour|Ring",[[20,30,65,"Kurgal"]]]],
+    "#% increased Global Armour, Evasion and Energy Shield": [["Amulet",[[15,25,65,"Amanamu"]]]],
+    "#% increased Glory generation": [["Helmet",[[10,20,65,"Amanamu"]]]],
+    "#% increased Immobilisation Buildup": [["Gloves",[[10,20,65,"Amanamu"]]],["Bow|Spear",[[25,34,65,"Kurgal"]]]],
+    "#% increased Impale Magnitude": [["Dagger",[[15,25,65,"Amanamu"]]]],
+    "#% increased Life Cost Efficiency": [["Helmet",[[8,12,65,"Ulaman"]]]],
+    "#% increased Life Regeneration Rate while moving": [["Boots",[[40,50,65,"Ulaman"]]]],
+    "#% increased Life Regeneration rate during Effect of any Life Flask": [["Belt",[[20,30,65,"Ulaman"]]]],
+    "#% increased Magnitude of Ailments you inflict": [["Gloves",[[10,20,65,"Ulaman"]]]],
+    "#% increased Magnitude of Damaging Ailments you inflict": [["Staff|Two-Handed Sword",[[40,64,65,"Ulaman"]]],["One-Handed Sword",[[30,42,65,"Ulaman"]]]],
+    "#% increased Magnitude of Ignite if you've consumed an Endurance Charge Recently": [["Body Armour|Ring",[[20,30,65,"Amanamu"]]]],
+    "#% increased Magnitude of Shock if you've consumed a Frenzy Charge Recently": [["Body Armour|Ring",[[20,30,65,"Ulaman"]]]],
+    "#% increased Mana Cost Efficiency": [["Helmet|Focus|Gloves|Quiver",[[6,10,65,"Kurgal"]]]],
+    "#% increased Mana Cost Efficiency if you have Dodge Rolled Recently": [["Boots",[[8,12,65,"Kurgal"]]]],
+    "#% increased Mana Cost Efficiency of Channelling Skills": [["One-Handed Sword",[[7,15,65,"Kurgal"]]],["Two-Handed Sword",[[10,20,65,"Kurgal"]]]],
+    "#% increased Mana Regeneration Rate": [["Belt",[[30,40,65,"Kurgal"]]]],
+    "#% increased Mana Regeneration Rate while stationary": [["Boots",[[40,50,65,"Kurgal"]]]],
+    "#% increased Melee Damage if you've dealt a Projectile Attack Hit in the past eight seconds": [["Spear",[[60,79,65,"Kurgal"]]]],
+    "#% increased Movement Speed Penalty while Readied": [["One-Handed Sword",[[-14,-22,65,"Ulaman"]]],["Two-Handed Sword",[[-20,-30,65,"Ulaman"]]]],
+    "#% increased Parried Debuff Duration": [["Buckler|Shield|Targe|Tower Shield",[[25,35,65,"Ulaman"]]]],
+    "#% increased Parried Debuff Magnitude": [["Buckler|Shield|Targe|Tower Shield",[[20,30,65,"Ulaman"]]]],
+    "#% increased Poison Duration on you": [["Boots|Belt",[[-20,-30,65,"Ulaman"]]]],
+    "#% increased Presence Area of Effect": [["Helmet",[[25,35,65,"Amanamu"]]]],
+    "#% increased Reload speed": [["Crossbow",[[17,25,65,"Kurgal"]]]],
+    "#% increased Reservation Efficiency of Companion Skills": [["Body Armour",[[12,18,65,"Ulaman"]]]],
+    "#% increased Reservation Efficiency of Herald Skills": [["Amulet",[[10,20,65,"Ulaman"]]]],
+    "#% increased Shade duration": [["Dagger",[[20,30,65,"Kurgal"]]]],
+    "#% increased Skill Effect Duration": [["Body Armour|Amulet|Ring",[[8,12,65,"Amanamu"]]]],
+    "#% increased Skill Speed": [["Body Armour|Amulet|Ring",[[3,6,65,"Ulaman"]]]],
+    "#% increased Skill Speed if you've consumed a Frenzy Charge Recently": [["Gloves",[[8,12,65,"Ulaman"]]]],
+    "#% increased Slowing Potency of Debuffs on You": [["Boots",[[-12,-20,65,"Amanamu"]]]],
+    "#% increased Spell Damage per 100 Maximum Life": [["Staff",[[4,5,65,"Ulaman"]]]],
+    "#% increased Spell Damage per 100 maximum Mana": [["Staff",[[4,5,65,"Kurgal"]]]],
+    "#% increased Spell Damage while on Full Energy Shield": [["Body Armour|Amulet|Ring",[[15,25,65,"Kurgal"]]]],
+    "#% increased Spirit Reservation Efficiency of Skills": [["Helmet",[[4,8,65,"Amanamu"]]],["Body Armour",[[6,12,65,"Amanamu"]]],["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[5,10,65,"Amanamu"]]]],
+    "#% increased Surrounded Area of Effect": [["One-Handed Sword",[[10,20,65,"Amanamu"]]],["Two-Handed Sword",[[15,25,65,"Amanamu"]]]],
+    "#% increased Totem Placement speed": [["One-Handed Mace",[[17,25,65,"Ulaman"]]],["Two-Handed Mace|Talisman",[[25,31,65,"Ulaman"]]]],
+    "#% increased Warcry Cooldown Recovery Rate": [["One-Handed Mace",[[17,25,65,"Kurgal"]]],["Two-Handed Mace|Talisman",[[25,31,65,"Kurgal"]]]],
+    "#% increased amount of Life Leeched": [["Body Armour|Ring",[[12,20,65,"Amanamu"]]]],
+    "#% increased amount of Mana Leeched": [["Body Armour|Ring",[[12,20,65,"Kurgal"]]]],
+    "#% increased bonuses gained from Equipped Quiver": [["Bow",[[30,40,65,"Kurgal"]]]],
+    "#% increased damage with Shades": [["Dagger",[[60,79,65,"Kurgal"]]]],
+    "#% increased effect of Arcane Surge on you": [["Helmet",[[20,30,65,"Kurgal"]]]],
+    "#% more Spell Damage while wielding a Melee Weapon": [["Focus",[[20,25,65,"Ulaman"]]]],
+    "#% more Spell Damage with Spells that cost Life": [["Staff",[[71,81,65,"Amanamu"]]],["Wand",[[43,49,65,"Amanamu"]]]],
+    "#% of Armour also applies to Chaos Damage": [["Helmet|Shield|Targe|Crest Shield|Tower Shield",[[23,31,65,"Kurgal"]]]],
+    "#% of Damage is taken from Mana before Life": [["Body Armour",[[10,20,65,"Kurgal"]]],["Amulet",[[8,16,65,"Kurgal"]]]],
+    "#% of Damage taken Recouped as Life": [["Helmet|Shield|Targe|Crest Shield|Tower Shield",[[10,20,65,"Amanamu"]]]],
+    "#% of Damage taken Recouped as Mana": [["Body Armour|Buckler|Shield|Targe|Crest Shield|Tower Shield",[[10,20,65,"Kurgal"]]]],
+    "#% of Elemental Damage taken Recouped as Energy Shield": [["Helmet|Shield|Crest Shield|Tower Shield",[[10,20,65,"Kurgal"]]]],
+    "#% of Skill Mana Costs Converted to Life Costs": [["Quiver",[[10,14,65,"Ulaman"]]],["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[15,20,65,"Ulaman"]]]],
+    "#% of Spell Mana Cost Converted to Life Cost": [["Focus",[[10,20,65,"Ulaman"]]],["Staff",[[25,35,65,"Amanamu"]]]],
+    "#% reduced Ignite Duration on you": [["Boots|Belt",[[20,30,65,"Amanamu"]]]],
+    "#% reduced Slowing Potency of Debuffs on You if you've used a Charm Recently": [["Belt",[[17,25,65,"Ulaman"]]]],
+    "#% reduced effect of Curses on you": [["Body Armour|Buckler|Shield|Targe|Crest Shield|Tower Shield",[[25,35,65,"Amanamu"]]]],
+    "#% to Block chance": [["Staff",[[20,25,65,"Amanamu"]]]],
+    "#% to Cold and Chaos Resistances": [["Helmet|Body Armour|Focus|Gloves|Boots|Buckler|Shield|Targe|Crest Shield|Tower Shield|Amulet|Ring|Belt",[[13,17,65,"Kurgal"]]]],
+    "#% to Fire and Chaos Resistances": [["Helmet|Body Armour|Focus|Gloves|Boots|Buckler|Shield|Targe|Crest Shield|Tower Shield|Amulet|Ring|Belt",[[13,17,65,"Amanamu"]]]],
+    "#% to Lightning and Chaos Resistances": [["Helmet|Body Armour|Focus|Gloves|Boots|Buckler|Shield|Targe|Crest Shield|Tower Shield|Amulet|Ring|Belt",[[13,17,65,"Ulaman"]]]],
+    "#% to Quality of all Skills": [["Amulet",[[3,5,65,"Kurgal"]]]],
+    "#% to Thorns Critical Hit Chance": [["Belt",[[2,4,65,"Amanamu"]]]],
+    "#% to all maximum Resistances": [["Buckler|Shield|Targe|Crest Shield|Tower Shield",[[1,1,65,"Amanamu"]]]],
+    "#% to maximum Block chance": [["Buckler|Shield|Targe|Crest Shield|Tower Shield",[[1,2,65,"Ulaman"]]]],
+    "+# maximum stacks of Puppet Master": [["Staff",[[3,4,65,"Kurgal"]]]],
+    "Archon recovery period expires #% faster": [["Staff",[[25,35,65,"Kurgal"]]]],
+    "Aura Skills have #% increased Magnitudes": [["Amulet",[[8,16,65,"Amanamu"]]]],
+    "Break #% increased Armour": [["Wand",[[31,39,65,"Ulaman"]]]],
+    "Break Armour equal to #% of Physical Damage dealt": [["One-Handed Mace",[[2,4,65,"Amanamu"]]],["Two-Handed Mace",[[4,7,65,"Amanamu"]]]],
+    "Break Armour on Critical Hit with Spells equal to #% of Physical Damage dealt": [["Wand",[[11,18,65,"Ulaman"]]]],
+    "Channelling Skills deal #% increased Damage": [["One-Handed Sword",[[60,79,65,"Kurgal"]]],["Two-Handed Sword",[[86,99,65,"Kurgal"]]]],
+    "Charms gain # charge per Second": [["Belt",[[0.1,0.2,65,"Amanamu"]]]],
+    "Dagger Skills have #% chance to double number of Projectiles fired": [["Dagger",[[15,25,65,"Ulaman"]]]],
+    "Empowered Attacks deal #% increased Damage": [["One-Handed Mace",[[41,59,65,"Kurgal"]]],["Two-Handed Mace|Talisman",[[86,99,65,"Kurgal"]]]],
+    "Enemies Hindered by you take #% increased Chaos Damage": [["Wand",[[4,7,65,"Kurgal"]]]],
+    "Enemies Hindered by you take #% increased Elemental Damage": [["Wand",[[4,7,65,"Amanamu"]]]],
+    "Enemies Hindered by you take #% increased Physical Damage": [["Wand",[[4,7,65,"Ulaman"]]]],
+    "Enemies you Mark take #% increased Damage": [["Helmet",[[4,8,65,"Ulaman"]]]],
+    "Equipment and Skill Gems have #% increased Attribute Requirements": [["Amulet",[[-10,-15,65,"Amanamu"]]]],
+    "Gain # Rage on Melee Hit": [["Talisman",[[3,6,65,"Ulaman"]]]],
+    "Gain #% of Damage as Extra Chaos Damage": [["Staff",[[40,50,65,"Amanamu"]]]],
+    "Gain #% of Damage as Extra Physical Damage": [["Wand",[[21,25,65,"Ulaman"]]]],
+    "Gain #% of Maximum Mana as Armour": [["Belt",[[6,12,65,"Kurgal"]]]],
+    "Grenade Skills have +# Cooldown Use": [["Crossbow",[[1,1,65,"Amanamu"]]]],
+    "Grenades have #% chance to activate a second time": [["Crossbow",[[15,25,65,"Amanamu"]]]],
+    "Hits have #% increased Critical Hit Chance against you": [["Body Armour|Buckler|Shield|Targe|Crest Shield|Tower Shield",[[-17,-25,65,"Ulaman"]]]],
+    "Hits with this Weapon Penetrate #% Cold Resistance": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[15,25,65,"Kurgal"]]]],
+    "Hits with this Weapon Penetrate #% Fire Resistance": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[15,25,65,"Amanamu"]]]],
+    "Hits with this Weapon Penetrate #% Lightning Resistance": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[15,25,65,"Ulaman"]]]],
+    "Invocated Spells deal #% more Damage": [["Focus",[[17,25,65,"Kurgal"]]],["Wand",[[45,55,65,"Kurgal"]]]],
+    "Invocated Spells have #% chance to consume half as much Energy": [["Amulet",[[10,20,65,"Kurgal"]]]],
+    "Life Flasks gain # charges per Second": [["Belt",[[0.1,0.2,65,"Ulaman"]]]],
+    "Mana Flasks gain # charges per Second": [["Belt",[[0.1,0.2,65,"Kurgal"]]]],
+    "Minions deal #% increased Damage if you've Hit Recently": [["Body Armour|Amulet|Ring",[[15,25,65,"Amanamu"]]],["Talisman",[[60,79,65,"Amanamu"]]]],
+    "Minions have #% increased Cooldown Recovery Rate": [["Amulet",[[12,20,65,"Kurgal"]]]],
+    "Offering Skills have #% increased Buff effect": [["Focus",[[12,20,65,"Amanamu"]]]],
+    "Prevent #% of Damage from Deflected Hits": [["Body Armour",[[3,5,65,"Ulaman"]]]],
+    "Projectile Attacks have a #% chance to fire two additional Projectiles while moving": [["Quiver",[[8,12,65,"Ulaman"]]],["Bow|Spear",[[10,18,65,"Ulaman"]]]],
+    "Projectiles deal #% increased Damage with Hits against Enemies further than 6m": [["Quiver",[[20,30,65,"Kurgal"]]],["Bow|Spear",[[60,79,65,"Ulaman"]]]],
+    "Projectiles deal #% increased Damage with Hits against Enemies within 2m": [["Quiver",[[20,30,65,"Amanamu"]]],["Crossbow",[[85,109,65,"Kurgal"]]]],
+    "Projectiles have #% chance to Chain an additional time from terrain": [["Bow|Spear",[[25,35,65,"Kurgal"]]]],
+    "Projectiles have #% increased Critical Damage Bonus against Enemies within 2m": [["Quiver",[[18,26,65,"Amanamu"]]],["Crossbow",[[27,38,65,"Ulaman"]]]],
+    "Projectiles have #% increased Critical Hit Chance against Enemies further than 6m": [["Quiver",[[18,26,65,"Kurgal"]]],["Bow|Spear",[[25,34,65,"Kurgal"]]]],
+    "Recover #% of Maximum Life when you expend at least 10 Combo": [["Quarterstaff",[[6,12,65,"Ulaman"]]]],
+    "Recover #% of Maximum Mana when you expend at least 10 Combo": [["Quarterstaff",[[4,6,65,"Kurgal"]]]],
+    "Recover #% of maximum Life on Kill": [["Body Armour|Amulet|Ring",[[2,3,65,"Ulaman"]]]],
+    "Recover #% of maximum Mana on Kill (Jewel)": [["Body Armour|Amulet|Ring",[[2,3,65,"Kurgal"]]]],
+    "Remnants can be collected from #% further away": [["Body Armour|Amulet|Ring",[[20,30,65,"Amanamu"]]]],
+    "Remnants you create have #% increased effect": [["Body Armour|Amulet|Ring",[[8,15,65,"Amanamu"]]],["Dagger",[[10,15,65,"Amanamu"]]]],
+    "Shades have #% increased maximum Life": [["Dagger",[[20,30,65,"Kurgal"]]]],
+    "Skills used while Readied have #% increased Area of Effect": [["One-Handed Sword",[[7,15,65,"Amanamu"]]],["Two-Handed Sword",[[10,20,65,"Amanamu"]]]],
+    "Skills which create Fissures have a #% chance to create an additional Fissure": [["One-Handed Mace",[[15,25,65,"Amanamu"]]],["Two-Handed Mace|Talisman",[[25,31,65,"Amanamu"]]]],
+    "Spell Skills have #% increased Area of Effect": [["Focus",[[10,20,65,"Kurgal"]]],["Wand",[[8,16,65,"Amanamu"]]]],
+    "Sword Skills used from Ready Stance have #% chance to be Echoed": [["One-Handed Sword",[[12,15,65,"Amanamu"]]],["Two-Handed Sword",[[12,20,65,"Amanamu"]]]],
+    "You can apply # Maximum Impales on targets": [["Dagger",[[20,30,65,"Amanamu"]]]],
+    "Your Heavy Stun buildup empties #% faster": [["Shield|Targe|Crest Shield|Tower Shield",[[30,40,65,"Amanamu"]]]]
+  };
+
   // "One-Handed Mace" and "One Hand Mace" are the same thing
   const categoryKey = (category) =>
     category.toLowerCase().replace(/handed/g, 'hand').replace(/[^a-z]/g, '');
@@ -1883,19 +2060,37 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     text.replace(/\+#/g, '#').replace(/\s+/g, ' ').trim().toLowerCase();
 
   // Key of the mod -> key of the category -> tiers
-  const tiersByMod = new Map(Object.entries(POE2_TIERS).map(([text, lists]) =>
+  const readTiers = (table) => new Map(Object.entries(table).map(([text, lists]) =>
     [modKey(text), new Map(lists.flatMap(([categories, tiers]) =>
       categories.split('|').map(category => [categoryKey(category), tiers])))]));
+  const tiersByMod = readTiers(POE2_TIERS);
+
+  // A desecrated mod is an ordinary one or one of its own kind. Where both
+  // share a text, both are listed.
+  const desecratedByMod = new Map(tiersByMod);
+  for (const [mod, own] of readTiers(POE2_DESECRATED)) {
+    const merged = new Map(tiersByMod.get(mod));
+    for (const [category, tiers] of own) {
+      merged.set(category, [...(merged.get(category) || []), ...tiers]);
+    }
+    desecratedByMod.set(mod, merged);
+  }
+
+  // Fractured mods are ordinary ones that got locked. Implicits, runes and the
+  // rest have values of their own.
+  const TIERS_BY_TYPE = {
+    'mutate-type-explicit': tiersByMod,
+    'mutate-type-fractured': tiersByMod,
+    'mutate-type-desecrated': desecratedByMod
+  };
 
   function tiersOf(filter, category) {
     const type = filter.querySelector(':scope > .filter-body > .filter-title > .mutate-type');
-    // Fractured mods are ordinary ones that got locked. Implicits, runes and
-    // the rest have values of their own.
-    if (!type || !['mutate-type-explicit', 'mutate-type-fractured']
-      .some(name => type.classList.contains(name))) return null;
+    const name = type && [...type.classList].find(entry => TIERS_BY_TYPE[entry]);
+    if (!name) return null;
     const text = [...type.parentElement.childNodes]
       .filter(node => node !== type).map(node => node.textContent).join('');
-    const byCategory = tiersByMod.get(modKey(text));
+    const byCategory = TIERS_BY_TYPE[name].get(modKey(text));
     return (byCategory && byCategory.get(categoryKey(category))) || null;
   }
 
@@ -1948,9 +2143,9 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
       // The site reuses a row for the next mod when one is removed
       if (shown.get(select) !== tiers) {
         shown.set(select, tiers);
-        select.replaceChildren(new Option('Tier', ''), ...tiers.map(([low, high, level], index) => {
+        select.replaceChildren(new Option('Tier', ''), ...tiers.map(([low, high, level, lord], index) => {
           const range = low === high ? low : `${low}${negative ? ' to ' : '\u2013'}${high}`;
-          const option = new Option(`T${index + 1} (${range})`, String(low));
+          const option = new Option(`${lord || `T${index + 1}`} (${range})`, String(low));
           option.title = `Item level ${level} and up`;
           return option;
         }));

@@ -102,6 +102,34 @@ for (const [name, config] of Object.entries(SITES)) {
       expect(site.errors).toEqual([]);
     });
 
+    test('desecrated mods have the ordinary tiers and their own', async ({ page }) => {
+      const site = await openSite(page, config);
+      const regeneration = '#% increased Mana Regeneration Rate';
+      await site.pick('Item Category', 'Belt');
+      await site.set({ stats: [stat(LIFE, 'desecrated'), stat(regeneration, 'desecrated'), stat(regeneration),
+        stat('#% to Fire and Chaos Resistances', 'desecrated'), stat('#% to Fire and Chaos Resistances'),
+        stat('#% increased Poison Duration on you', 'desecrated')] });
+
+      await expect(tiers(page, 0).nth(1)).toHaveText('T1 (160–179)');
+      const ordinary = ['Tier', 'T1 (60–69)', 'T2 (50–59)', 'T3 (40–49)', 'T4 (30–39)', 'T5 (20–29)', 'T6 (10–19)'];
+      await expect(tiers(page, 1)).toHaveText([...ordinary, 'Kurgal (30–40)']);
+      await expect(tiers(page, 2)).toHaveText(ordinary);
+      await expect(tiers(page, 3)).toHaveText(['Tier', 'Amanamu (13–17)']);
+      await expect(row(page, 4).locator('.pti-tier')).toHaveCount(0);
+
+      await row(page, 3).locator('select').selectOption({ label: 'Amanamu (13–17)' });
+      expect(await limits(site, 3)).toEqual([13, null]);
+      await row(page, 5).locator('select').selectOption({ label: 'Ulaman (-20 to -30)' });
+      expect(await limits(site, 5)).toEqual([null, -20]);
+
+      // T4 starts at 30 as well; the choice stays as made
+      await row(page, 1).locator('select').selectOption({ label: 'Kurgal (30–40)' });
+      expect(await limits(site, 1)).toEqual([30, null]);
+      await page.waitForTimeout(1200);
+      expect(await row(page, 1).locator('select').evaluate((el) => el.selectedOptions[0].text)).toBe('Kurgal (30–40)');
+      expect(site.errors).toEqual([]);
+    });
+
     test('a reused row gets the tiers of its new mod', async ({ page }) => {
       const site = await openSite(page, config);
       await site.pick('Item Category', 'Boots');
