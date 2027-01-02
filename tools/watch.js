@@ -30,6 +30,7 @@ const CLASS_NAMES = {
   'filter-body': 'finding filters by their title',
   'filter-title': 'finding filters by their title',
   'filter-tip': 'finding filters by their title',
+  'mutate-type': 'choosing the tier of a mod',
   'minmax': 'item level, quality and price fields',
   'multiselect__single': 'reading a dropdown',
   'multiselect__input': 'setting a dropdown',

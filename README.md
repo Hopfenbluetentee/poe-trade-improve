@@ -24,6 +24,17 @@ bar, socket colours, and trade and stat filters have no pin.
 Pins are stored in your browser, separately for PoE1 and PoE2, and separately for
 `pathofexile.com` and `pathofexile2.com`.
 
+## Choosing a tier (PoE2)
+
+Pick an item category, such as Gloves, and add a mod, such as `# to maximum Life`: a
+dropdown next to its min/max fields lists the tiers that mod can have on that category,
+T1 being the best. Choosing one sets the minimum to its lowest roll, so T2 finds T2 and
+better. The trade site compares the total of an item, so a hybrid mod on top can lift a
+lower tier into the results.
+
+Broad categories like Any Armour, mods with two values (`Adds # to #`) and anything but
+explicit and fractured mods have no dropdown.
+
 ## Hiding the site header
 
 On `pathofexile2.com`, the arrows at the right end of the bar hide the logo, the main
@@ -102,6 +113,9 @@ Merging a change to the script into `main` releases it: a workflow raises the ve
 tests it once more and publishes it on the releases page. So leave `@version` alone in
 a pull request, unless it should jump to a particular number. To undo a release, revert
 the change; that becomes a new version.
+
+The tiers come from [Path of Building](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)
+and are part of the script. After a game patch, `node tools/tiers.js` updates them.
 
 Once a day, `tools/watch.js` checks that the site still has the images and class names
 the script relies on, and opens an issue if something is gone. It cannot see whether

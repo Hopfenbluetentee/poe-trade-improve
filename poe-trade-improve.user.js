@@ -537,6 +537,14 @@
       #pti-bar .pti-list > .is-marked { background: #3a3122; }
       #pti-bar .pti-list > .pti-list-note { color: #8a7d62; cursor: default; font-style: italic; }
 
+      /* A cell of its own between a mod and its min/max fields */
+      .pti-tier { display: table-cell; width: 1%; padding-right: 3px; vertical-align: top; }
+      .pti-tier select {
+        display: block; box-sizing: border-box; width: 116px; height: 30px; margin: 0; padding: 0 4px;
+        border: 1px solid #4a3f2f; border-radius: 0; background: #1b1813; color: #e0d6c0;
+        font-size: 12px; font-family: inherit; cursor: pointer;
+      }
+      .pti-tier select:disabled { opacity: .6; cursor: default; }
       /* Pins: one next to each filter's title in the site's own form, where
          the title leaves 12px free, and one in the caption in the bar, which
          shows up under the pointer. */
@@ -1657,6 +1665,276 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     }, 20000, 'pinnable-filters');
   }
 
+  // --- Mod tiers -----------------------------------------------------------
+
+  // PoE2 only. Once an item category is picked, the tiers a mod can have on it
+  // are offered next to the mod's min/max fields.
+  //
+  // Written by tools/tiers.js, not by hand:
+  //   text of the mod: [[categories, [[lowest roll, highest roll, item level],
+  //                                   ... best tier first]], ...]
+  const POE2_TIERS = {
+    "# Life Regeneration per second": [["Helmet|Boots",[[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]],["Body Armour",[[33.1,36,81],[29.1,33,75],[23.1,29,68],[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]],["Amulet",[[29.1,33,75],[23.1,29,68],[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]],["Ring",[[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]],["Belt",[[23.1,29,68],[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]]],
+    "# to Accuracy Rating": [["Helmet|Gloves|Quiver",[[451,550,76],[347,450,67],[237,346,58],[168,236,48],[124,167,36],[85,123,26],[61,84,18],[33,60,11],[11,32,1]]],["Body Armour|Amulet|Ring",[[347,450,67],[237,346,58],[168,236,48],[124,167,36],[85,123,26],[61,84,18],[33,60,11],[11,32,1]]]],
+    "# to Accuracy Rating (Local)": [["One-Handed Axe|Two-Handed Axe|Claw|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[451,550,76],[347,450,67],[237,346,58],[168,236,48],[124,167,36],[85,123,26],[61,84,18],[33,60,13],[11,32,8]]],["Bow|Crossbow",[[551,650,82],[451,550,76],[347,450,67],[237,346,58],[168,236,48],[124,167,36],[85,123,26],[61,84,18],[33,60,13],[11,32,8]]]],
+    "# to Armour": [["Belt",[[312,351,80],[268,311,70],[226,267,65],[187,225,54],[141,186,46],[108,140,33],[69,107,25],[52,68,16],[23,51,11],[12,22,1]]]],
+    "# to Armour (Local)": [["Helmet",[[191,221,60],[160,190,54],[128,159,46],[99,127,33],[78,98,25],[57,77,16],[28,56,8],[16,27,1]]],["Body Armour",[[278,310,79],[249,277,75],[222,248,65],[191,221,60],[160,190,54],[128,159,46],[99,127,33],[78,98,25],[57,77,16],[28,56,8],[16,27,1]]],["Gloves|Boots",[[160,190,54],[128,159,46],[99,127,33],[78,98,25],[57,77,16],[28,56,8],[16,27,1]]],["Shield|Tower Shield",[[249,277,75],[222,248,65],[191,221,60],[160,190,54],[128,159,46],[99,127,33],[78,98,25],[57,77,16],[28,56,8],[16,27,1]]]],
+    "# to Dexterity": [["Bow|Claw|Crossbow|Dagger|Spear|One-Handed Sword|Two-Handed Sword|Helmet|Body Armour|Boots|Buckler|Shield|Targe|Quarterstaff|Quiver|Amulet|Ring",[[31,33,74],[28,30,66],[25,27,55],[21,24,44],[17,20,33],[13,16,22],[9,12,11],[5,8,1]]],["Gloves",[[34,36,81],[31,33,74],[28,30,66],[25,27,55],[21,24,44],[17,20,33],[13,16,22],[9,12,11],[5,8,1]]]],
+    "# to Evasion Rating": [["Ring",[[203,233,70],[175,202,65],[142,174,54],[108,141,46],[80,107,33],[52,79,25],[39,51,16],[18,38,11],[8,17,1]]]],
+    "# to Evasion Rating (Local)": [["Helmet",[[177,207,60],[147,176,54],[117,146,46],[88,116,33],[67,87,25],[47,66,16],[19,46,8],[11,18,1]]],["Body Armour",[[262,300,79],[235,261,75],[208,234,65],[177,207,60],[147,176,54],[117,146,46],[88,116,33],[67,87,25],[47,66,16],[19,46,8],[11,18,1]]],["Gloves|Boots",[[147,176,54],[117,146,46],[88,116,33],[67,87,25],[47,66,16],[19,46,8],[11,18,1]]],["Buckler",[[235,261,75],[208,234,65],[177,207,60],[147,176,54],[117,146,46],[88,116,33],[67,87,25],[47,66,16],[19,46,8],[11,18,1]]]],
+    "# to Intelligence": [["Dagger|Flail|Sceptre|Staff|Wand|Body Armour|Focus|Gloves|Boots|Shield|Crest Shield|Quarterstaff|Amulet|Ring|Talisman",[[31,33,74],[28,30,66],[25,27,55],[21,24,44],[17,20,33],[13,16,22],[9,12,11],[5,8,1]]],["Helmet",[[34,36,81],[31,33,74],[28,30,66],[25,27,55],[21,24,44],[17,20,33],[13,16,22],[9,12,11],[5,8,1]]]],
+    "# to Level of all Chaos Spell Skills": [["Wand",[[4,4,75],[3,3,48],[2,2,24],[1,1,2]]],["Staff",[[5,5,78],[4,4,55],[3,3,36],[2,2,18],[1,1,2]]]],
+    "# to Level of all Cold Spell Skills": [["Wand",[[4,4,75],[3,3,48],[2,2,24],[1,1,2]]],["Staff",[[5,5,78],[4,4,55],[3,3,36],[2,2,18],[1,1,2]]]],
+    "# to Level of all Fire Spell Skills": [["Wand",[[4,4,75],[3,3,48],[2,2,24],[1,1,2]]],["Staff",[[5,5,78],[4,4,55],[3,3,36],[2,2,18],[1,1,2]]]],
+    "# to Level of all Lightning Spell Skills": [["Wand",[[4,4,75],[3,3,48],[2,2,24],[1,1,2]]],["Staff",[[5,5,78],[4,4,55],[3,3,36],[2,2,18],[1,1,2]]]],
+    "# to Level of all Melee Skills": [["Gloves",[[2,2,41],[1,1,5]]],["Amulet",[[3,3,75],[2,2,41],[1,1,5]]],["One-Handed Axe|Claw|Dagger|Flail|One-Handed Mace|Spear|One-Handed Sword",[[4,4,81],[3,3,55],[2,2,36],[1,1,18]]],["Two-Handed Axe|Two-Handed Mace|Two-Handed Sword|Quarterstaff|Talisman",[[5,5,81],[4,4,55],[3,3,36],[2,2,18]]]],
+    "# to Level of all Minion Skills": [["Sceptre",[[4,4,78],[3,3,55],[2,2,25],[1,1,2]]],["Helmet",[[2,2,41],[1,1,5]]],["Amulet",[[3,3,75],[2,2,41],[1,1,5]]],["Belt",[[2,2,64],[1,1,36]]]],
+    "# to Level of all Physical Spell Skills": [["Wand",[[4,4,75],[3,3,48],[2,2,24],[1,1,2]]],["Staff",[[5,5,78],[4,4,55],[3,3,36],[2,2,18],[1,1,2]]]],
+    "# to Level of all Projectile Skills": [["Quiver",[[1,1,5]]],["Amulet",[[3,3,75],[2,2,41],[1,1,5]]],["Bow|Spear",[[4,4,81],[3,3,55],[2,2,36],[1,1,18]]],["Crossbow",[[5,5,81],[4,4,55],[3,3,36],[2,2,18]]]],
+    "# to Level of all Spell Skills": [["Amulet",[[3,3,75],[2,2,41],[1,1,10]]],["Focus",[[1,1,33]]],["Wand",[[3,3,60],[2,2,35],[1,1,5]]],["Staff",[[4,4,78],[3,3,55],[2,2,33],[1,1,5]]],["Body Armour|Ring",[[1,1,45]]]],
+    "# to Level of all Trap Skills": [["Amulet",[[3,3,75],[2,2,41],[1,1,5]]]],
+    "# to Maximum Darkness": [["Dagger",[[7,10,75],[3,6,50]]]],
+    "# to Maximum Rage": [["One-Handed Mace|One-Handed Sword",[[9,12,75],[5,8,55]]],["Two-Handed Mace|Two-Handed Sword|Talisman",[[13,18,75],[8,12,55]]]],
+    "# to Shade Limit": [["Dagger",[[1,1,55]]]],
+    "# to Spirit": [["Body Armour",[[57,61,78],[54,56,65],[51,53,60],[47,50,54],[43,46,46],[38,42,33],[34,37,25],[30,33,16]]],["Amulet",[[47,50,54],[43,46,46],[38,42,33],[34,37,25],[30,33,16]]]],
+    "# to Strength": [["One-Handed Axe|Two-Handed Axe|Crossbow|Flail|One-Handed Mace|Two-Handed Mace|Sceptre|Spear|One-Handed Sword|Two-Handed Sword|Helmet|Body Armour|Gloves|Boots|Shield|Targe|Crest Shield|Tower Shield|Amulet|Ring|Talisman",[[31,33,74],[28,30,66],[25,27,55],[21,24,44],[17,20,33],[13,16,22],[9,12,11],[5,8,1]]],["Belt",[[34,36,81],[31,33,74],[28,30,66],[25,27,55],[21,24,44],[17,20,33],[13,16,22],[9,12,11],[5,8,1]]]],
+    "# to Stun Threshold": [["Body Armour|Buckler|Shield|Targe|Crest Shield|Tower Shield|Belt",[[254,304,72],[207,253,63],[164,206,54],[125,163,45],[98,124,36],[73,97,29],[50,72,22],[30,49,15],[12,29,8],[6,11,1]]],["Boots",[[305,352,80],[254,304,72],[207,253,63],[164,206,54],[125,163,45],[98,124,36],[73,97,29],[50,72,22],[30,49,15],[12,29,8],[6,11,1]]]],
+    "# to all Attributes": [["Body Armour|Ring",[[11,13,33],[8,10,22],[5,7,11],[2,4,1]]],["Amulet",[[23,24,82],[21,22,75],[19,20,66],[17,18,55],[14,16,44],[11,13,33],[8,10,22],[5,7,11],[2,4,1]]]],
+    "# to maximum Energy Shield": [["Amulet|Belt",[[80,89,80],[71,79,70],[62,70,65],[52,61,54],[42,51,46],[34,41,33],[25,33,25],[21,24,16],[15,20,11],[8,14,1]]]],
+    "# to maximum Energy Shield (Local)": [["Helmet",[[61,73,60],[48,60,54],[42,47,46],[36,41,33],[31,35,25],[25,30,16],[18,24,8],[10,17,1]]],["Body Armour",[[91,96,79],[81,90,70],[74,80,65],[61,73,60],[48,60,54],[42,47,46],[36,41,33],[31,35,25],[25,30,16],[18,24,8],[10,17,1]]],["Focus",[[81,90,70],[74,80,65],[61,73,60],[48,60,54],[42,47,46],[36,41,33],[31,35,25],[25,30,16],[18,24,8],[10,17,1]]],["Gloves|Boots",[[48,60,54],[42,47,46],[36,41,33],[31,35,25],[25,30,16],[18,24,8],[10,17,1]]]],
+    "# to maximum Life": [["Helmet|Belt",[[160,179,65],[140,159,60],[120,139,54],[100,119,46],[80,99,38],[60,79,33],[40,59,24],[30,39,16],[20,29,6],[10,19,1]]],["Body Armour",[[225,250,80],[200,224,75],[180,199,70],[160,179,65],[140,159,60],[120,139,54],[100,119,46],[80,99,38],[60,79,33],[40,59,24],[30,39,16],[20,29,6],[10,19,1]]],["Gloves|Boots|Amulet",[[140,159,60],[120,139,54],[100,119,46],[80,99,38],[60,79,33],[40,59,24],[30,39,16],[20,29,6],[10,19,1]]],["Buckler|Shield|Targe|Crest Shield|Tower Shield",[[180,199,70],[160,179,65],[140,159,60],[120,139,54],[100,119,46],[80,99,38],[60,79,33],[40,59,24],[30,39,16],[20,29,6],[10,19,1]]],["Ring",[[120,139,54],[100,119,46],[80,99,38],[60,79,33],[40,59,24],[30,39,16],[20,29,6],[10,19,1]]]],
+    "# to maximum Mana": [["Sceptre|Wand|Focus",[[150,164,70],[125,149,65],[105,124,60],[90,104,54],[80,89,46],[65,79,38],[55,64,33],[35,54,25],[25,34,16],[15,24,6],[10,14,1]]],["Helmet",[[125,149,65],[105,124,60],[90,104,54],[80,89,46],[65,79,38],[55,64,33],[35,54,25],[25,34,16],[15,24,6],[10,14,1]]],["Body Armour|Ring",[[165,179,75],[150,164,70],[125,149,65],[105,124,60],[90,104,54],[80,89,46],[65,79,38],[55,64,33],[35,54,25],[25,34,16],[15,24,6],[10,14,1]]],["Gloves|Boots|Belt",[[105,124,60],[90,104,54],[80,89,46],[65,79,38],[55,64,33],[35,54,25],[25,34,16],[15,24,6],[10,14,1]]],["Amulet",[[180,189,82],[165,179,75],[150,164,70],[125,149,65],[105,124,60],[90,104,54],[80,89,46],[65,79,38],[55,64,33],[35,54,25],[25,34,16],[15,24,6],[10,14,1]]],["Staff",[[299,328,70],[249,298,65],[209,248,60],[179,208,54],[159,178,46],[129,158,38],[109,128,33],[69,108,25],[49,68,16],[29,48,6],[20,28,1]]]],
+    "# to maximum number of Elemental Infusions": [["Staff|Wand",[[2,2,79],[1,1,65]]]],
+    "#% Surpassing chance for Slam Skills you use yourself to cause an Aftershock": [["One-Handed Mace|Two-Handed Mace",[[21,30,70],[11,20,50]]]],
+    "#% Surpassing chance to Pierce a target": [["Quiver",[[24,26,77],[21,23,61],[18,20,44],[15,17,26],[12,14,11]]]],
+    "#% additional Physical Damage Reduction": [["Shield|Tower Shield",[[8,8,77],[7,7,66],[6,6,53],[5,5,41],[4,4,32]]]],
+    "#% chance for Remnants you pick up to count as picking up an additional Remnant": [["Belt",[[15,16,73],[13,14,61],[10,12,49],[7,9,37],[4,6,24]]]],
+    "#% chance for Spell Skills to fire 2 additional Projectiles": [["Staff|Wand",[[16,20,78],[10,15,45]]]],
+    "#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge": [["Bow|Spear|One-Handed Sword|Two-Handed Sword",[[30,50,50]]]],
+    "#% chance when you gain a Power Charge to gain an additional Power Charge": [["Staff|Wand|Quarterstaff|Talisman",[[30,50,50]]]],
+    "#% chance when you gain an Endurance Charge to gain an additional Endurance Charge": [["One-Handed Mace|Two-Handed Mace|Talisman",[[30,50,50]]]],
+    "#% increased Armour": [["Amulet",[[45,50,75],[39,44,65],[33,38,54],[27,32,46],[21,26,33],[15,20,16],[10,14,2]]]],
+    "#% increased Armour (Local)": [["Helmet|Gloves|Boots",[[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,35],[27,42,16],[15,26,2]]],["Body Armour|Shield|Tower Shield",[[101,110,75],[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,35],[27,42,16],[15,26,2]]]],
+    "#% increased Armour and Energy Shield": [["Helmet|Gloves|Boots",[[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]],["Body Armour|Shield|Crest Shield",[[101,110,75],[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]],["Tower Shield",[[101,110,75]]]],
+    "#% increased Armour and Evasion": [["Helmet|Gloves|Boots",[[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]],["Body Armour|Shield|Targe",[[101,110,75],[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]],["Tower Shield",[[101,110,75]]]],
+    "#% increased Armour, Evasion and Energy Shield": [["Helmet|Body Armour|Gloves|Boots",[[101,110,75],[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]]],
+    "#% increased Attack Speed": [["Gloves|Quiver",[[14,16,60],[11,13,37],[8,10,22],[5,7,1]]]],
+    "#% increased Attack Speed (Local)": [["One-Handed Axe|Two-Handed Axe|Claw|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[26,28,77],[23,25,60],[20,22,45],[17,19,37],[14,16,30],[11,13,22],[8,10,11],[5,7,1]]],["Bow|Crossbow",[[17,19,37],[14,16,30],[11,13,22],[8,10,11],[5,7,1]]]],
+    "#% increased Block chance (Local)": [["Buckler|Shield|Targe|Crest Shield|Tower Shield",[[25,30,65],[20,24,33],[15,19,1]]]],
+    "#% increased Cast Speed": [["Wand",[[28,30,80],[25,27,70],[22,24,60],[19,21,45],[16,18,30],[13,15,15],[9,12,1]]],["Focus",[[25,27,70],[22,24,60],[19,21,45],[16,18,30],[13,15,15],[9,12,1]]],["Staff",[[43,48,80],[38,42,70],[34,37,60],[29,33,45],[24,28,30],[19,23,15],[14,18,1]]],["Body Armour|Ring",[[19,20,60],[17,18,51],[15,16,35],[13,14,18],[9,12,1]]],["Amulet",[[21,24,66],[19,20,60],[17,18,51],[15,16,35],[13,14,18],[9,12,1]]]],
+    "#% increased Cast Speed during any Mana Flask Effect": [["Belt",[[17,19,76],[14,16,59],[11,13,41],[8,10,22]]]],
+    "#% increased Chaos Damage": [["Body Armour|Ring",[[35,40,75],[29,34,65],[24,28,46],[19,23,33],[15,18,16],[12,14,8]]]],
+    "#% increased Charm Charges gained": [["Belt",[[35,40,81],[29,34,70],[23,28,48],[17,22,32],[11,16,16],[5,10,2]]]],
+    "#% increased Charm Effect Duration": [["Belt",[[28,33,75],[22,27,60],[16,21,46],[10,15,33],[4,9,8]]]],
+    "#% increased Cold Damage": [["Body Armour|Ring",[[35,40,75],[29,34,65],[24,28,46],[19,23,33],[15,18,16],[12,14,8]]]],
+    "#% increased Cooldown Recovery Rate for Grenade Skills": [["Crossbow",[[33,40,81],[27,32,60],[22,26,46],[15,21,33],[9,14,16],[4,8,4]]]],
+    "#% increased Critical Damage Bonus": [["Amulet",[[35,39,74],[30,34,59],[25,29,45],[20,24,31],[15,19,21],[10,14,8]]]],
+    "#% increased Critical Damage Bonus for Attack Damage": [["Quiver",[[35,39,74],[30,34,59],[25,29,45],[20,24,31],[15,19,21],[10,14,8]]]],
+    "#% increased Critical Hit Chance": [["Helmet|Gloves",[[30,34,58],[25,29,44],[20,24,30],[15,19,20],[10,14,5]]],["Amulet",[[35,40,72],[30,34,58],[25,29,44],[20,24,30],[15,19,20],[10,14,5]]],["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[57,66,73],[47,56,59],[37,46,44],[27,36,30],[17,26,20],[10,16,1]]]],
+    "#% increased Critical Hit Chance for Attacks": [["Quiver",[[35,38,72],[30,34,58],[25,29,44],[20,24,30],[15,19,20],[10,14,5]]]],
+    "#% increased Critical Hit Chance for Spells": [["Wand",[[60,73,76],[54,59,59],[47,53,41],[40,46,28],[34,39,21],[27,33,11]]],["Focus",[[54,59,59],[47,53,41],[40,46,28],[34,39,21],[27,33,11]]],["Staff",[[90,109,76],[80,89,59],[70,79,41],[60,69,28],[50,59,21],[40,49,11]]],["Body Armour|Ring",[[22,25,81],[19,21,70],[16,18,58],[13,15,45],[10,12,32],[7,9,18]]]],
+    "#% increased Critical Spell Damage Bonus": [["Wand",[[35,39,73],[30,34,59],[25,29,44],[20,24,30],[15,19,21],[10,14,8]]],["Focus",[[30,34,59],[25,29,44],[20,24,30],[15,19,21],[10,14,8]]],["Staff",[[53,59,73],[45,51,59],[38,44,44],[30,36,30],[23,29,21],[15,21,8]]],["Body Armour|Ring",[[26,29,80],[22,25,69],[18,21,57],[14,17,44],[11,13,30],[8,10,17]]]],
+    "#% increased Curse Magnitudes": [["Staff|Wand",[[19,25,75],[13,18,45]]],["Body Armour|Ring",[[10,12,77],[7,9,61],[4,6,47],[2,3,31]]]],
+    "#% increased Damage with Bow Skills": [["Quiver",[[41,45,81],[36,40,60],[31,35,46],[26,30,33],[21,25,16],[11,20,1]]]],
+    "#% increased Decay inflicted": [["Staff|Wand",[[41,57,75],[31,37,45]]]],
+    "#% increased Elemental Damage with Attacks": [["One-Handed Axe|Bow|Claw|Dagger|Flail|One-Handed Mace|Spear|One-Handed Sword",[[87,100,81],[73,86,60],[63,72,46],[53,62,33],[36,52,16],[19,35,4]]],["Two-Handed Axe|Crossbow|Two-Handed Mace|Two-Handed Sword|Quarterstaff|Talisman",[[120,139,81],[100,119,60],[86,99,46],[72,85,33],[48,71,16],[34,47,4]]]],
+    "#% increased Energy Shield": [["Helmet|Focus|Gloves|Boots",[[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]],["Body Armour",[[101,110,75],[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]],["Shield|Tower Shield",[[101,110,75]]]],
+    "#% increased Energy Shield Recharge Rate": [["Helmet|Gloves|Boots",[[16,19,48]]],["Body Armour|Focus|Shield|Crest Shield",[[24,27,81],[20,23,66],[16,19,48]]]],
+    "#% increased Evasion Rating": [["Amulet",[[45,50,77],[39,44,70],[33,38,54],[27,32,46],[21,26,33],[15,20,16],[10,14,2]]]],
+    "#% increased Evasion Rating (Local)": [["Helmet|Gloves|Boots",[[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]],["Body Armour|Buckler",[[101,110,75],[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]],["Shield|Tower Shield",[[101,110,75]]]],
+    "#% increased Evasion and Energy Shield": [["Helmet|Gloves|Boots",[[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]],["Body Armour",[[101,110,75],[92,100,65],[80,91,60],[68,79,54],[56,67,46],[43,55,33],[27,42,16],[15,26,2]]],["Shield|Tower Shield",[[101,110,75]]]],
+    "#% increased Exposure Effect": [["Staff|Wand",[[41,55,70],[25,40,40]]]],
+    "#% increased Fire Damage": [["Body Armour|Ring",[[35,40,75],[29,34,65],[24,28,46],[19,23,33],[15,18,16],[12,14,8]]]],
+    "#% increased Flammability Magnitude": [["Staff|Wand",[[91,100,75],[81,90,60],[71,80,45],[61,70,30],[51,60,15]]]],
+    "#% increased Flask Charges gained": [["Belt",[[35,40,81],[29,34,70],[23,28,48],[17,22,32],[11,16,16],[5,10,2]]]],
+    "#% increased Flask Life Recovery rate": [["Belt",[[35,40,75],[29,34,60],[23,28,46],[17,22,33],[11,16,16],[5,10,1]]]],
+    "#% increased Flask Mana Recovery rate": [["Belt",[[35,40,63],[29,34,54],[23,28,36],[17,22,26],[11,16,11],[5,10,5]]]],
+    "#% increased Freeze Buildup": [["Staff|Wand",[[71,80,75],[61,70,60],[51,60,45],[41,50,30],[31,40,15]]]],
+    "#% increased Lightning Damage": [["Body Armour|Ring",[[35,40,75],[29,34,65],[24,28,46],[19,23,33],[15,18,16],[12,14,8]]]],
+    "#% increased Magnitude of Damaging Ailments you inflict": [["Bow|Crossbow|Dagger|Spear|One-Handed Sword|Two-Handed Sword",[[31,45,70],[20,30,55]]]],
+    "#% increased Mana Cost Efficiency of Spells": [["Body Armour|Ring",[[23,26,77],[19,22,64],[16,18,53],[13,15,42],[10,12,29],[7,9,12]]]],
+    "#% increased Mana Regeneration Rate": [["Sceptre|Wand|Body Armour|Focus|Amulet|Ring|Belt",[[60,69,79],[50,59,55],[40,49,42],[30,39,29],[20,29,18],[10,19,1]]],["Staff",[[90,104,79],[75,89,55],[60,74,42],[45,59,29],[30,44,18],[15,29,1]]]],
+    "#% increased Movement Speed": [["Boots",[[35,35,82],[30,30,65],[25,25,46],[20,20,33],[15,15,16],[10,10,1]]]],
+    "#% increased Physical Damage": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[170,179,82],[155,169,75],[135,154,60],[110,134,46],[85,109,33],[65,84,16],[50,64,8],[40,49,1]]]],
+    "#% increased Presence Area of Effect": [["Sceptre",[[66,80,72],[56,65,56],[46,55,40],[36,45,23]]]],
+    "#% increased Projectile Speed": [["Quiver",[[36,40,82],[31,35,55],[26,30,41],[18,25,27],[10,17,14]]]],
+    "#% increased Rarity of Items found": [["Gloves|Boots",[[15,18,40],[11,14,24],[6,10,3]]]],
+    "#% increased Spell Damage": [["Amulet",[[42,48,75],[35,41,60],[29,34,46],[24,28,33],[19,23,16],[14,18,1]]],["Body Armour|Ring",[[35,39,82],[30,34,71],[26,29,63],[22,25,55],[18,21,46],[14,17,31],[10,13,20],[6,9,9]]]],
+    "#% increased Spell Damage during any Flask Effect": [["Belt",[[50,55,80],[44,49,67],[38,43,53],[32,37,39],[26,31,26],[20,25,12]]]],
+    "#% increased Spirit": [["Sceptre",[[61,65,82],[56,60,75],[51,55,60],[45,50,46],[39,44,33],[33,38,16],[27,32,8],[20,26,1]]]],
+    "#% increased Withered Magnitude": [["Staff|Wand",[[31,37,78],[19,29,50]]]],
+    "#% increased bonuses gained from Shapeshifting forms": [["Talisman",[[20,30,75],[10,19,55]]]],
+    "#% increased chance to Shock": [["Staff|Wand",[[91,100,75],[81,90,60],[71,80,45],[61,70,30],[51,60,15]]]],
+    "#% increased effect of Arcane Surge on you": [["Body Armour|Ring",[[33,39,79],[26,32,61],[19,25,47],[12,18,24]]]],
+    "#% increased maximum Energy Shield": [["Amulet",[[45,50,75],[39,44,65],[33,38,54],[27,32,46],[21,26,33],[15,20,16],[10,14,2]]]],
+    "#% increased maximum Life": [["Amulet",[[7,8,75],[5,6,60],[3,4,33]]]],
+    "#% increased maximum Mana": [["Amulet",[[7,8,75],[5,6,60],[3,4,33]]]],
+    "#% more Spell Damage": [["Wand",[[52,57,80],[47,51,70],[42,46,60],[37,41,46],[32,36,33],[27,31,16],[24,26,8],[20,23,1]]],["Staff",[[88,99,80],[77,87,70],[67,76,60],[58,66,46],[51,57,33],[44,50,16],[38,43,8],[32,37,1]]],["Focus",[[20,21,55],[18,19,40],[16,17,25],[13,15,12],[10,12,1]]]],
+    "#% of Armour also applies to Elemental Damage": [["Helmet|Gloves|Boots",[[38,43,66],[32,37,48],[26,31,36],[20,25,16],[14,19,1]]],["Body Armour|Shield|Targe|Crest Shield|Tower Shield",[[44,50,81],[38,43,66],[32,37,48],[26,31,36],[20,25,16],[14,19,1]]]],
+    "#% of Damage is taken from Mana before Life": [["Belt",[[13,15,77],[10,12,52],[7,9,39],[4,6,23]]]],
+    "#% of Damage taken Recouped as Life": [["Amulet",[[22,24,79],[19,21,68],[16,18,56],[13,15,44],[10,12,30]]]],
+    "#% of Damage taken Recouped as Mana": [["Amulet",[[22,24,80],[19,21,69],[16,18,57],[13,15,45],[10,12,31]]]],
+    "#% reduced Charm Charges used": [["Belt",[[23,25,81],[20,22,72],[17,19,50],[14,16,33],[11,13,18],[8,10,3]]]],
+    "#% reduced Chill Duration on you": [["Boots",[[56,60,75],[51,55,63],[46,50,49],[41,45,36],[36,40,20]]]],
+    "#% reduced Flask Charges used": [["Belt",[[23,25,81],[20,22,72],[17,19,50],[14,16,33],[11,13,18],[8,10,3]]]],
+    "#% reduced Freeze Duration on you": [["Boots",[[56,60,75],[51,55,63],[46,50,49],[41,45,36],[36,40,20]]]],
+    "#% reduced Ignite Duration on you": [["Body Armour",[[56,60,76],[51,55,64],[46,50,50],[41,45,37],[36,40,21]]]],
+    "#% reduced Shock duration on you": [["Boots",[[56,60,75],[51,55,63],[46,50,49],[41,45,36],[36,40,20]]]],
+    "#% to Chaos Resistance": [["Helmet|Body Armour|Focus|Gloves|Boots|Buckler|Shield|Targe|Crest Shield|Tower Shield|Amulet|Ring|Belt",[[24,27,81],[20,23,68],[16,19,56],[12,15,44],[8,11,30],[4,7,16]]]],
+    "#% to Cold Resistance": [["Helmet|Body Armour|Focus|Gloves|Boots|Buckler|Shield|Targe|Crest Shield|Tower Shield|Amulet|Ring|Belt",[[41,45,82],[36,40,71],[31,35,60],[26,30,50],[21,25,38],[16,20,26],[11,15,14],[6,10,1]]]],
+    "#% to Critical Damage Bonus": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[23,25,73],[20,22,59],[17,19,44],[14,16,30],[12,13,21],[10,11,8]]]],
+    "#% to Fire Resistance": [["Helmet|Body Armour|Focus|Gloves|Boots|Buckler|Shield|Targe|Crest Shield|Tower Shield|Amulet|Ring|Belt",[[41,45,82],[36,40,71],[31,35,60],[26,30,48],[21,25,36],[16,20,24],[11,15,12],[6,10,1]]]],
+    "#% to Lightning Resistance": [["Helmet|Body Armour|Focus|Gloves|Boots|Buckler|Shield|Targe|Crest Shield|Tower Shield|Amulet|Ring|Belt",[[41,45,82],[36,40,71],[31,35,60],[26,30,49],[21,25,37],[16,20,25],[11,15,13],[6,10,1]]]],
+    "#% to Maximum Chaos Resistance": [["Buckler|Shield|Targe|Crest Shield|Tower Shield",[[3,3,81],[2,2,75],[1,1,68]]]],
+    "#% to Maximum Cold Resistance": [["Buckler|Shield|Targe|Crest Shield|Tower Shield",[[3,3,81],[2,2,75],[1,1,68]]]],
+    "#% to Maximum Fire Resistance": [["Buckler|Shield|Targe|Crest Shield|Tower Shield",[[3,3,81],[2,2,75],[1,1,68]]]],
+    "#% to Maximum Lightning Resistance": [["Buckler|Shield|Targe|Crest Shield|Tower Shield",[[3,3,81],[2,2,75],[1,1,68]]]],
+    "#% to all Elemental Resistances": [["Body Armour|Ring",[[15,16,68],[12,14,54],[9,11,40],[6,8,26],[3,5,12]]],["Shield|Crest Shield|Amulet",[[17,18,80],[15,16,68],[12,14,54],[9,11,40],[6,8,26],[3,5,12]]]],
+    "#% to all Maximum Elemental Resistances": [["Buckler|Shield|Targe|Crest Shield|Tower Shield",[[2,2,81],[1,1,75]]]],
+    "Allies in your Presence Regenerate # Life per second": [["Sceptre",[[29.1,33,75],[23.1,29,68],[18.1,23,58],[13.1,18,47],[9.1,13,35],[6.1,9,26],[4.1,6,17],[3.1,4,11],[2.1,3,5],[1,2,1]]]],
+    "Allies in your Presence deal #% increased Damage": [["Sceptre",[[105,119,82],[90,104,70],[75,89,60],[65,74,46],[55,64,33],[45,54,16],[35,44,8],[25,34,1]]]],
+    "Allies in your Presence have #% increased Attack Speed": [["Sceptre",[[14,16,55],[11,13,35],[8,10,20],[5,7,5]]]],
+    "Allies in your Presence have #% increased Cast Speed": [["Sceptre",[[17,20,56],[13,16,36],[9,12,21],[5,8,6]]]],
+    "Allies in your Presence have #% increased Critical Damage Bonus": [["Sceptre",[[35,39,73],[30,34,59],[25,29,44],[20,24,30],[15,19,21],[10,14,8]]]],
+    "Allies in your Presence have #% increased Critical Hit Chance": [["Sceptre",[[35,38,76],[30,34,59],[25,29,41],[20,24,28],[15,19,21],[10,14,11]]]],
+    "Allies in your Presence have #% to all Elemental Resistances": [["Sceptre",[[17,18,80],[15,16,68],[12,14,54],[9,11,40],[6,8,26],[3,5,12]]]],
+    "Bow Attacks have #% Surpassing chance to fire an additional Projectile": [["Bow",[[175,200,82],[125,150,66],[75,100,55],[25,50,46]]],["Quiver",[[41,60,80],[25,40,46]]]],
+    "Break #% increased Armour": [["One-Handed Mace|Two-Handed Mace|One-Handed Sword|Two-Handed Sword",[[76,100,70],[50,75,55]]]],
+    "Causes #% increased Stun Buildup": [["One-Handed Axe|Two-Handed Axe|Claw|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[71,80,74],[61,70,58],[51,60,44],[41,50,30],[31,40,20],[21,30,5]]]],
+    "Flasks gain # charges per Second": [["Belt",[[0.57,0.62,75],[0.5,0.55,55],[0.43,0.48,32],[0.37,0.42,16],[0.3,0.35,1]]]],
+    "Gain # Life per Enemy Hit with Attacks": [["Gloves",[[5,5,40],[4,4,30],[3,3,20],[2,2,8]]]],
+    "Gain # Life per enemy killed": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|Staff|One-Handed Sword|Two-Handed Sword|Wand|Gloves|Quarterstaff|Talisman",[[69,84,77],[54,68,66],[41,53,55],[29,40,44],[19,28,33],[10,18,22],[7,9,11],[4,6,1]]],["Body Armour|Quiver|Ring",[[41,53,55],[29,40,44],[19,28,33],[10,18,22],[7,9,11],[4,6,1]]]],
+    "Gain # Mana per enemy killed": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|Staff|One-Handed Sword|Two-Handed Sword|Wand|Gloves|Quarterstaff|Talisman",[[36,45,78],[28,35,67],[21,27,56],[15,20,45],[10,14,34],[6,9,23],[4,5,12],[2,3,1]]],["Body Armour|Quiver|Ring",[[21,27,56],[15,20,45],[10,14,34],[6,9,23],[4,5,12],[2,3,1]]]],
+    "Gain #% of Damage as Extra Cold Damage": [["Wand",[[28,30,80],[25,27,60],[22,24,46],[19,21,33],[16,18,16],[13,15,5]]],["Staff",[[55,60,80],[49,54,60],[43,48,46],[37,42,33],[31,36,16],[26,30,5]]]],
+    "Gain #% of Damage as Extra Fire Damage": [["Wand",[[28,30,80],[25,27,60],[22,24,46],[19,21,33],[16,18,16],[13,15,5]]],["Staff",[[55,60,80],[49,54,60],[43,48,46],[37,42,33],[31,36,16],[26,30,5]]]],
+    "Gain #% of Damage as Extra Lightning Damage": [["Wand",[[28,30,80],[25,27,60],[22,24,46],[19,21,33],[16,18,16],[13,15,5]]],["Staff",[[55,60,80],[49,54,60],[43,48,46],[37,42,33],[31,36,16],[26,30,5]]]],
+    "Gain Deflection Rating equal to #% of Evasion Rating": [["Helmet|Gloves|Boots",[[21,23,66],[18,20,48],[15,17,36],[12,14,16],[8,11,1]]],["Body Armour|Buckler|Shield|Targe",[[24,26,81],[21,23,66],[18,20,48],[15,17,36],[12,14,16],[8,11,1]]]],
+    "Generate # Glory when you kill an enemy": [["One-Handed Mace|Two-Handed Mace|One-Handed Sword|Two-Handed Sword|Talisman",[[2,2,75],[1,1,45]]]],
+    "Grants # Life per Enemy Hit": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[5,5,40],[4,4,30],[3,3,20],[2,2,8]]]],
+    "Hits against you have #% reduced Critical Damage Bonus": [["Shield|Targe",[[48,54,81],[42,47,69],[35,41,58],[28,34,45],[21,27,33]]]],
+    "Leech #% of Physical Attack Damage as Life": [["Body Armour|Ring",[[7,7.9,38],[6,6.9,21]]],["Gloves",[[9,9.9,65],[8,8.9,54],[7,7.9,38],[6,6.9,21]]]],
+    "Leech #% of Physical Attack Damage as Mana": [["Body Armour|Ring",[[6,6.9,38],[5,5.9,21]]],["Gloves",[[8,8.9,65],[7,7.9,54],[6,6.9,38],[5,5.9,21]]]],
+    "Leeches #% of Physical Damage as Life": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[9,9.9,65],[8,8.9,54],[7,7.9,38],[6,6.9,21]]]],
+    "Leeches #% of Physical Damage as Mana": [["One-Handed Axe|Two-Handed Axe|Bow|Claw|Crossbow|Dagger|Flail|One-Handed Mace|Two-Handed Mace|Spear|One-Handed Sword|Two-Handed Sword|Quarterstaff|Talisman",[[8,8.9,65],[7,7.9,54],[6,6.9,38],[5,5.9,21]]]],
+    "Minions Revive #% faster": [["Belt",[[10,12,76],[7,9,63],[3,5,45],[1,2,24]]]],
+    "Minions deal #% increased Damage": [["Body Armour|Ring",[[28,31,82],[25,27,70],[22,24,65],[19,21,54],[16,18,46],[13,15,33],[10,12,26],[7,9,13]]]],
+    "Minions deal #% increased Damage with Command Skills": [["Belt",[[53,61,81],[45,52,63],[37,44,52],[29,36,44],[21,28,35],[13,20,18]]]],
+    "Minions have #% increased Area of Effect": [["Belt",[[21,24,73],[17,20,61],[13,16,49],[9,12,36],[5,8,23]]]],
+    "Minions have #% increased Attack and Cast Speed": [["Body Armour|Ring",[[9,10,80],[7,8,69],[5,6,53],[3,4,31]]]],
+    "Minions have #% increased Critical Damage Bonus": [["Body Armour|Ring",[[31,35,80],[26,30,69],[21,25,57],[16,20,44],[11,15,30],[6,10,17]]]],
+    "Minions have #% increased Critical Hit Chance": [["Body Armour|Ring",[[45,52,81],[37,44,70],[29,36,58],[21,28,45],[13,20,32],[5,12,18]]]],
+    "Minions have #% increased Immobilisation buildup": [["Belt",[[50,55,74],[44,49,65],[38,43,56],[32,37,48],[26,31,34],[20,25,16]]]],
+    "Minions have #% increased Movement Speed": [["Belt",[[14,16,77],[11,13,68],[8,10,48],[5,7,27]]]],
+    "Minions have #% increased maximum Life": [["Sceptre",[[46,50,80],[41,45,64],[36,40,48],[31,35,32],[26,30,16],[21,25,2]]],["Body Armour|Ring|Belt",[[27,30,75],[23,26,67],[19,22,52],[15,18,41],[11,14,29],[7,10,18]]]],
+    "Minions have #% to all Elemental Resistances": [["Body Armour|Ring",[[23,25,73],[20,22,66],[17,19,57],[14,16,49],[10,12,38],[7,9,22]]]],
+    "Offering Skills have #% increased Duration": [["Belt",[[46,55,79],[36,45,68],[26,35,47],[16,25,29],[6,15,15]]]],
+    "Remnants can be collected from #% further away": [["Body Armour|Ring",[[44,51,76],[36,43,64],[28,35,51],[20,27,38],[12,19,26]]]],
+    "Skills which create Fissures have a #% chance to create an additional Fissure": [["One-Handed Mace|Two-Handed Mace",[[40,60,55]]]],
+    "Spell Skills have #% increased Area of Effect": [["Body Armour|Ring",[[12,14,69],[9,11,48],[6,8,23]]]],
+    "Spells have #% increased Cooldown Recovery Rate": [["Belt",[[21,25,74],[16,20,59],[11,15,41],[6,10,28],[2,4,12]]]]
+  };
+
+  // "One-Handed Mace" and "One Hand Mace" are the same thing
+  const categoryKey = (category) =>
+    category.toLowerCase().replace(/handed/g, 'hand').replace(/[^a-z]/g, '');
+  const modKey = (text) =>
+    text.replace(/\+#/g, '#').replace(/\s+/g, ' ').trim().toLowerCase();
+
+  // Key of the mod -> key of the category -> tiers
+  const tiersByMod = new Map(Object.entries(POE2_TIERS).map(([text, lists]) =>
+    [modKey(text), new Map(lists.flatMap(([categories, tiers]) =>
+      categories.split('|').map(category => [categoryKey(category), tiers])))]));
+
+  function tiersOf(filter, category) {
+    const type = filter.querySelector(':scope > .filter-body > .filter-title > .mutate-type');
+    // Fractured mods are ordinary ones that got locked. Implicits, runes and
+    // the rest have values of their own.
+    if (!type || !['mutate-type-explicit', 'mutate-type-fractured']
+      .some(name => type.classList.contains(name))) return null;
+    const text = [...type.parentElement.childNodes]
+      .filter(node => node !== type).map(node => node.textContent).join('');
+    const byCategory = tiersByMod.get(modKey(text));
+    return (byCategory && byCategory.get(categoryKey(category))) || null;
+  }
+
+  function createTierSelect(filter) {
+    const cell = document.createElement('span');
+    cell.className = 'pti-tier';
+    const select = document.createElement('select');
+    select.title = 'Lowest tier to search for';
+    select.addEventListener('change', () => {
+      const [min, max] = filter.querySelectorAll('input.minmax');
+      if (!min) return;
+      const value = select.value;
+      // No maximum: a better tier is always welcome. One that is already
+      // there and below the new minimum would leave nothing to find.
+      if (max && max.value !== '' && value !== '' &&
+        Number(max.value) < Number(value)) setInputValue(max, '');
+      setInputValue(min, value);
+    });
+    cell.appendChild(select);
+    return cell;
+  }
+
+  function addTierSelects() {
+    const shown = new WeakMap(); // select -> the tiers it lists
+
+    const update = (filter, category) => {
+      const min = filter.querySelector('input.minmax');
+      const tiers = min && tiersOf(filter, category);
+      let cell = filter.querySelector('.pti-tier');
+      if (!tiers) {
+        if (cell) cell.remove();
+        return;
+      }
+      if (!cell) {
+        cell = createTierSelect(filter);
+        min.before(cell);
+      }
+
+      const select = cell.firstChild;
+      // The site reuses a row for the next mod when one is removed
+      if (shown.get(select) !== tiers) {
+        shown.set(select, tiers);
+        select.replaceChildren(new Option('Tier', ''), ...tiers.map(([low, high, level], index) => {
+          const range = low === high ? low : `${low}\u2013${high}`;
+          const option = new Option(`T${index + 1} (${range})`, String(low));
+          option.title = `Item level ${level} and up`;
+          return option;
+        }));
+      }
+      if (select.disabled !== min.disabled) select.disabled = min.disabled;
+      const tier = min.value !== '' && tiers.find(([low]) => low === Number(min.value));
+      const value = tier ? String(tier[0]) : '';
+      if (select.value !== value) select.value = value;
+    };
+
+    const sync = () => {
+      const categoryFilter = findFilterByTitle('Item Category');
+      const multiselect = categoryFilter && categoryFilter.querySelector('.multiselect');
+      const category = multiselect ? readSelected(multiselect) : 'Any';
+      siteFilters().forEach(filter => update(filter, category));
+    };
+
+    registerDisposer(() =>
+      document.querySelectorAll('.pti-tier').forEach(cell => cell.remove()));
+    waitFor(() => document.querySelector('.search-advanced-items'), (items) => {
+      let pending = null;
+      const observer = new MutationObserver(() => {
+        if (pending === null) pending = setTimeout(() => { pending = null; sync(); }, 50);
+      });
+      observer.observe(items, { childList: true, subtree: true });
+      // Typing a value or clearing the form adds and removes nothing
+      const timer = setInterval(sync, POLL_MS);
+      registerDisposer(() => {
+        observer.disconnect();
+        clearTimeout(pending);
+        clearInterval(timer);
+      });
+      sync();
+    }, 20000, 'stat-filters');
+  }
+
   // A searchable copy of one of the site's dropdowns.
   const LIST_LIMIT = 100;
   const openedOptions = new WeakMap(); // multiselect -> options read by opening it
@@ -2382,6 +2660,7 @@ ${banned ? `<span style="position:absolute;inset:0;">${banSvg(size)}</span>` : '
     addRarityMirror(rarity, { label: 'Rarity', filterTitle: 'Item Rarity' });
 
     addPinnedFilters(fields, bar);
+    if (IS_POE2) addTierSelects();
 
     addBuyoutMirror(price, {
       label: 'Buyout', short: 'B/O', filterTitle: 'Buyout Price'

@@ -136,6 +136,24 @@ const TEMPLATE = `
             </div>
             </div>
           </div>
+          <div class="search-advanced-pane"><div class="filter-group expanded">
+            <div class="filter-group-header"><div class="filter">
+              <span class="filter-body"><span class="filter-title"><span>Stat Filters</span></span></span>
+            </div></div>
+            <div class="filter-group-body">
+              <div v-for="(s, i) in stats" :key="i" class="filter full-span stat">
+                <span class="filter-body">
+                  <div class="filter-title filter-title-clickable"><i class="mutate-type" :class="'mutate-type-' + s.type">{{ s.type }}</i> <span v-html="s.text"></span></div>
+                  <template v-if="s.text.includes('#')">
+                    <span class="sep"></span>
+                    <input type="number" class="form-control minmax" placeholder="min" :value="s.min" :disabled="live" @change="setLimit(s, 'min', $event)">
+                    <span class="sep"></span>
+                    <input type="number" class="form-control minmax" placeholder="max" :value="s.max" :disabled="live" @change="setLimit(s, 'max', $event)">
+                  </template>
+                </span>
+              </div>
+            </div>
+          </div></div>
         </div>
       </div>
       <div class="controls">
@@ -199,14 +217,18 @@ async function openSite(page, site, { open = true, script = SCRIPT, artwork, sea
       template,
       components: { multiselect: library.default || library },
       data: () => ({
-        open, tab: 'search', live: false, newSite: location.hostname === 'pathofexile2.com', clicks: [], opened: [], filters,
+        open, tab: 'search', live: false, newSite: location.hostname === 'pathofexile2.com', clicks: [], opened: [], filters, stats: [],
         groups: groups.map(({ title }) => ({ title })),
         off: Object.fromEntries(groups.map((g) => [g.title, !!g.off])),
         values: Object.fromEntries(filters.filter((f) => f.options)
           .map((f) => [f.title, f.options[0]])),
         ranges: Object.fromEntries(filters.filter((f) => f.range)
           .map((f) => [f.title, ['', '']]))
-      })
+      }),
+      methods: {
+        // Takes a value over on change only, like the site
+        setLimit(stat, end, { target }) { stat[end] = target.value === '' ? null : parseFloat(target.value); }
+      }
     }).mount('#app');
   }, { site, rarities: RARITIES, template: TEMPLATE, open });
 
